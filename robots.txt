@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nuan2779.github.io/auto-tools/sitemap.xml
