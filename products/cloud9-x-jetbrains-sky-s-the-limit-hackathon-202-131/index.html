@@ -5,122 +5,267 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkyTelemetry — Esports Match &amp; Economy Analyzer</title>
   <style>
-    :root { --bg:#0b1120; --panel:#111827; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --blue:#38bdf8; --amber:#f59e0b; }
+    :root { --bg:#0b1120; --panel:#111827; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --blue:#38bdf8; --red:#ef4444; --warn:#f59e0b; }
     * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; line-height:1.5; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; line-height:1.55; }
     .wrap { max-width:1040px; margin:0 auto; padding:26px 18px 54px; }
-    .hero { background:linear-gradient(135deg,#0f172a,#1e1b4b); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:18px; }
+    .hero { background:linear-gradient(135deg,#0f172a,#172554); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:18px; }
     .hero h1 { margin:0 0 8px; font-size:26px; }
-    .hero p { margin:0; color:#cbd5e1; }
-    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
+    .hero p { margin:0; color:#cbd5e1; max-width:780px; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-bottom:16px; }
+    .kpi { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    .kpi .lbl { font-size:12px; color:var(--muted); text-transform:uppercase; }
+    .kpi .val { font-size:22px; font-weight:800; margin-top:4px; }
     .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px; }
-    .kpi-val { font-size:26px; font-weight:800; margin-top:4px; color:var(--green); }
-    textarea { width:100%; min-height:190px; background:#0f172a; color:#e2e8f0; border:1px solid var(--border); border-radius:10px; padding:12px; font-family:ui-monospace,monospace; font-size:13px; }
-    .bar { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 0; align-items:center; }
-    button { border:none; border-radius:10px; padding:10px 16px; font-weight:700; cursor:pointer; background:var(--green); color:#052e16; }
-    .btn-sec { background:#1e293b; color:var(--text); border:1px solid var(--border); }
-    table { width:100%; border-collapse:collapse; font-size:13px; }
+    textarea { width:100%; min-height:190px; background:#0f172a; color:#e2e8f0; border:1px solid var(--border); border-radius:10px; padding:12px; font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+    .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0; align-items:center; }
+    button, .file-lbl { border:none; border-radius:10px; padding:10px 16px; font-weight:700; cursor:pointer; font-size:13.5px; display:inline-block; }
+    .btn-primary { background:var(--green); color:#052e16; }
+    .btn-sec, .file-lbl { background:#1e293b; color:var(--text); border:1px solid var(--border); }
+    input[type="number"] { width:78px; background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:13px; }
+    table { width:100%; border-collapse:collapse; font-size:13.5px; }
     th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); }
-    th { color:var(--muted); }
+    th { color:var(--muted); font-size:12px; }
     .tag { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
-    .win { background:#064e3b; color:#6ee7b7; }
-    .loss { background:#450a0a; color:#fca5a5; }
-    .upset { background:#451a03; color:#fcd34d; }
+    .ok { background:#064e3b; color:#6ee7b7; }
+    .err { background:#450a0a; color:#fca5a5; }
+    .warn { background:#451a03; color:#fcd34d; }
+    .err-msg { color:#fca5a5; font-size:13px; font-weight:600; }
+    .chart-box { display:flex; gap:6px; align-items:flex-end; height:44px; padding-top:6px; }
+    .bar { width:22px; border-radius:4px 4px 0 0; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="hero">
-      <h1>SkyTelemetry — Match &amp; Economy Analyzer</h1>
-      <p>Interactive prototype for the Cloud9 x JetBrains Hackathon: inspect round-by-round buy swings, first-blood conversion, and eco upsets.</p>
+      <h1>SkyTelemetry &mdash; Esports Match &amp; Economy Analyzer</h1>
+      <p>Inspect round-by-round telemetry locally in-browser (accepts raw arrays or <code>{"rounds": [...]}</code> JSON). Track momentum streaks, first-blood conversion, eco upsets, and damage efficiency—or get the Pro Python CLI kit ($5) with flat CSV/SQLite export &amp; AI coaching prompt builder.</p>
     </div>
 
-    <div class="kpis" id="kpiRow"></div>
+    <div class="kpis" id="kpiRow"><div class="kpi"><div class="lbl">Win Rate</div><div class="val">66.7% (4/6)</div></div><div class="kpi"><div class="lbl">First-Blood Conv.</div><div class="val">75.0%</div></div><div class="kpi"><div class="lbl">Eco Upsets</div><div class="val">1</div></div><div class="kpi"><div class="lbl">Max Win Streak</div><div class="val">2</div></div><div class="kpi"><div class="lbl">Economy Efficiency</div><div class="val">52.1 dmg/1k</div></div></div>
 
     <div class="card">
-      <strong>Round Telemetry JSON</strong>
-      <textarea id="roundsInput"></textarea>
-      <div class="bar">
-        <button onclick="analyze()">Analyze Match</button>
-        <button class="btn-sec" onclick="loadSample()">Load Sample Match</button>
-        <button class="btn-sec" onclick="exportSummary()">Download Summary JSON</button>
-        <span id="errBox" style="color:#fca5a5;font-size:13px;"></span>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <label for="roundsInput" style="font-weight:700;">Match Telemetry JSON</label>
+        <div id="momentumChart" class="chart-box" aria-label="Round momentum bars"></div>
       </div>
+      <textarea id="roundsInput">{
+  &quot;match_id&quot;: &quot;ascent-scrim-01&quot;,
+  &quot;rounds&quot;: [
+    {&quot;round&quot;: 1, &quot;map&quot;: &quot;Ascent&quot;, &quot;site&quot;: &quot;A&quot;, &quot;won&quot;: true, &quot;first_blood&quot;: true, &quot;team_spend&quot;: 4000, &quot;enemy_spend&quot;: 4100, &quot;damage&quot;: 720},
+    {&quot;round&quot;: 2, &quot;map&quot;: &quot;Ascent&quot;, &quot;site&quot;: &quot;B&quot;, &quot;won&quot;: true, &quot;first_blood&quot;: true, &quot;team_spend&quot;: 14800, &quot;enemy_spend&quot;: 9200, &quot;damage&quot;: 840},
+    {&quot;round&quot;: 3, &quot;map&quot;: &quot;Ascent&quot;, &quot;site&quot;: &quot;A&quot;, &quot;won&quot;: false, &quot;first_blood&quot;: false, &quot;team_spend&quot;: 15200, &quot;enemy_spend&quot;: 20500, &quot;damage&quot;: 510},
+    {&quot;round&quot;: 4, &quot;map&quot;: &quot;Ascent&quot;, &quot;site&quot;: &quot;B&quot;, &quot;won&quot;: true, &quot;first_blood&quot;: false, &quot;team_spend&quot;: 9500, &quot;enemy_spend&quot;: 21500, &quot;damage&quot;: 790},
+    {&quot;round&quot;: 5, &quot;map&quot;: &quot;Ascent&quot;, &quot;site&quot;: &quot;Mid&quot;, &quot;won&quot;: true, &quot;first_blood&quot;: true, &quot;team_spend&quot;: 20400, &quot;enemy_spend&quot;: 19800, &quot;damage&quot;: 880},
+    {&quot;round&quot;: 6, &quot;map&quot;: &quot;Ascent&quot;, &quot;site&quot;: &quot;A&quot;, &quot;won&quot;: false, &quot;first_blood&quot;: true, &quot;team_spend&quot;: 19600, &quot;enemy_spend&quot;: 20200, &quot;damage&quot;: 610}
+  ]
+}</textarea>
+      <div class="toolbar">
+        <button class="btn-primary" onclick="analyze()">Analyze Match Telemetry</button>
+        <button class="btn-sec" onclick="loadSample()">Load Sample Match</button>
+        <label class="file-lbl">Upload JSON File<input type="file" id="fileInput" accept=".json,application/json" style="display:none;" onchange="handleFileUpload(this)" /></label>
+        <label style="font-size:13px;color:var(--muted);">Eco Ratio: <input type="number" id="ecoRatio" step="0.05" min="0.1" max="1" value="0.65" onchange="analyze()" /></label>
+        <button class="btn-sec" onclick="exportSummary()">Download Summary JSON</button>
+        <button class="btn-sec" onclick="exportCsv()">Export CSV</button>
+        <span id="errBox" class="err-msg"></span>
+      </div>
+      <noscript><p style="color:#fbbf24;">JavaScript is disabled; displaying pre-computed sample match results below.</p></noscript>
     </div>
 
-    <div class="card" style="overflow-x:auto;">
-      <table>
-        <thead>
-          <tr><th>Round</th><th>Outcome</th><th>First Blood</th><th>Team Buy</th><th>Enemy Buy</th><th>Tag</th></tr>
-        </thead>
-        <tbody id="roundBody"></tbody>
-      </table>
+    <div class="card">
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Round</th><th>Map</th><th>Result</th><th>First Blood</th><th>Spend (Team vs Enemy)</th><th>Damage</th></tr></thead>
+          <tbody id="roundBody">
+                        <tr><td>#1</td><td>Ascent</td><td><span class="tag ok">WIN</span></td><td>Yes</td><td>$4,000 vs $4,100</td><td>720</td></tr>
+            <tr><td>#2</td><td>Ascent</td><td><span class="tag ok">WIN</span></td><td>Yes</td><td>$14,800 vs $9,200</td><td>840</td></tr>
+            <tr><td>#3</td><td>Ascent</td><td><span class="tag err">LOSS</span></td><td>No</td><td>$15,200 vs $20,500</td><td>510</td></tr>
+            <tr><td>#4</td><td>Ascent</td><td><span class="tag ok">WIN</span> <span class="tag warn">ECO UPSET</span></td><td>No</td><td>$9,500 vs $21,500</td><td>790</td></tr>
+            <tr><td>#5</td><td>Ascent</td><td><span class="tag ok">WIN</span></td><td>Yes</td><td>$20,400 vs $19,800</td><td>880</td></tr>
+            <tr><td>#6</td><td>Ascent</td><td><span class="tag err">LOSS</span></td><td>Yes</td><td>$19,600 vs $20,200</td><td>610</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
+
   <script>
+    const SAMPLE = {
+  "match_id": "ascent-scrim-01",
+  "rounds": [
+    {"round": 1, "map": "Ascent", "site": "A", "won": true, "first_blood": true, "team_spend": 4000, "enemy_spend": 4100, "damage": 720},
+    {"round": 2, "map": "Ascent", "site": "B", "won": true, "first_blood": true, "team_spend": 14800, "enemy_spend": 9200, "damage": 840},
+    {"round": 3, "map": "Ascent", "site": "A", "won": false, "first_blood": false, "team_spend": 15200, "enemy_spend": 20500, "damage": 510},
+    {"round": 4, "map": "Ascent", "site": "B", "won": true, "first_blood": false, "team_spend": 9500, "enemy_spend": 21500, "damage": 790},
+    {"round": 5, "map": "Ascent", "site": "Mid", "won": true, "first_blood": true, "team_spend": 20400, "enemy_spend": 19800, "damage": 880},
+    {"round": 6, "map": "Ascent", "site": "A", "won": false, "first_blood": true, "team_spend": 19600, "enemy_spend": 20200, "damage": 610}
+  ]
+};
     let lastSummary = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function toBool(v) {
+      if (typeof v === "boolean") return v;
+      if (typeof v === "number") return v !== 0;
+      if (typeof v === "string") return ["1", "true", "yes", "win", "won"].includes(v.trim().toLowerCase());
+      return false;
+    }
+
+    function toNum(v) {
+      if (v === null || v === undefined || typeof v === "boolean") return null;
+      if (typeof v === "number") return Number.isFinite(v) ? v : null;
+      const cleaned = String(v).trim().replace(/[,$\s_]/g, "");
+      if (!cleaned) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function extractRounds(parsed) {
+      let arr = null;
+      if (Array.isArray(parsed)) arr = parsed;
+      else if (parsed && typeof parsed === "object" && Array.isArray(parsed.rounds)) arr = parsed.rounds;
+      else throw new Error('JSON must be an array or an object with a "rounds" array.');
+
+      return arr.map((item, idx) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          throw new Error("Round entry #" + (idx + 1) + " must be a JSON object.");
+        }
+        const rnd = toNum(item.round);
+        return {
+          round: rnd !== null ? Math.round(rnd) : idx + 1,
+          map: String(item.map || "unknown"),
+          site: String(item.site || ""),
+          won: toBool(item.won),
+          first_blood: toBool(item.first_blood),
+          team_spend: toNum(item.team_spend),
+          enemy_spend: toNum(item.enemy_spend),
+          damage: toNum(item.damage)
+        };
+      });
+    }
+
     function analyze() {
-      const err = document.getElementById("errBox");
-      err.textContent = "";
+      const errEl = document.getElementById("errBox");
+      errEl.textContent = "";
       let rounds;
       try {
-        rounds = JSON.parse(document.getElementById("roundsInput").value);
-        if (!Array.isArray(rounds)) throw new Error("Expected JSON array of rounds");
+        const parsed = JSON.parse(document.getElementById("roundsInput").value);
+        rounds = extractRounds(parsed);
       } catch (e) {
-        err.textContent = "Invalid JSON: " + e.message;
-        return;
+        lastSummary = null;
+        errEl.textContent = "Invalid input: " + e.message;
+        return false;
       }
+
+      const ratioRaw = toNum(document.getElementById("ecoRatio")?.value);
+      const ecoRatio = (ratioRaw !== null && ratioRaw > 0 && ratioRaw <= 1) ? ratioRaw : 0.65;
+
+      let wins = 0, fbCount = 0, fbWins = 0, totalSpend = 0, totalDmg = 0, hasDmg = false;
+      let curW = 0, curL = 0, maxW = 0, maxL = 0;
+      const ecoUpsets = [];
+      const rowsHtml = [];
+      const barsHtml = [];
+
+      for (const r of rounds) {
+        if (r.won) { wins += 1; curW += 1; curL = 0; if (curW > maxW) maxW = curW; }
+        else { curL += 1; curW = 0; if (curL > maxL) maxL = curL; }
+        if (r.first_blood) { fbCount += 1; if (r.won) fbWins += 1; }
+        if (r.team_spend !== null && r.team_spend >= 0) totalSpend += r.team_spend;
+        if (r.damage !== null && r.damage >= 0) { totalDmg += r.damage; hasDmg = true; }
+
+        const eco = Boolean(r.won && r.team_spend !== null && r.enemy_spend !== null && r.enemy_spend > 0 && r.team_spend < r.enemy_spend * ecoRatio);
+        r.eco_upset = eco;
+        if (eco) ecoUpsets.push(r.round);
+
+        const tsText = r.team_spend !== null ? "$" + r.team_spend.toLocaleString() : "N/A";
+        const esText = r.enemy_spend !== null ? "$" + r.enemy_spend.toLocaleString() : "N/A";
+        const dmgText = r.damage !== null ? String(Math.round(r.damage)) : "N/A";
+        rowsHtml.push(
+          `<tr><td>#${r.round}</td><td>${esc(r.map)}</td><td><span class="tag ${r.won ? "ok" : "err"}">${r.won ? "WIN" : "LOSS"}</span>${eco ? ' <span class="tag warn">ECO UPSET</span>' : ""}</td><td>${r.first_blood ? "Yes" : "No"}</td><td>${tsText} vs ${esText}</td><td>${dmgText}</td></tr>`
+        );
+        barsHtml.push(`<div class="bar" title="Round #${r.round}: ${r.won ? "WIN" : "LOSS"}" style="height:${r.won ? 36 : 16}px;background:${eco ? "#f59e0b" : (r.won ? "#10b981" : "#ef4444")};"></div>`);
+      }
+
       const total = rounds.length;
-      const wins = rounds.filter(r => r.won).length;
-      const fb = rounds.filter(r => r.first_blood);
-      const fbWins = fb.filter(r => r.won).length;
-      const upsets = rounds.filter(r => r.won && Number(r.team_spend) < Number(r.enemy_spend) * 0.65);
+      const winRate = total ? Number(((wins / total) * 100).toFixed(1)) : 0.0;
+      const fbRate = fbCount ? Number(((fbWins / fbCount) * 100).toFixed(1)) : 0.0;
+      const kCred = totalSpend > 0 ? totalSpend / 1000 : 0;
+      const winsPer1k = kCred > 0 ? Number((wins / kCred).toFixed(3)) : 0;
+      const dmgPer1k = (hasDmg && kCred > 0) ? Number((totalDmg / kCred).toFixed(1)) : null;
 
       lastSummary = {
         total_rounds: total,
         wins,
-        win_rate_pct: total ? Number((wins / total * 100).toFixed(1)) : 0,
-        fb_conversion_pct: fb.length ? Number((fbWins / fb.length * 100).toFixed(1)) : 0,
-        eco_upsets: upsets.map(u => u.round)
+        win_rate_pct: winRate,
+        fb_conversion_pct: fbRate,
+        eco_upsets: ecoUpsets,
+        max_win_streak: maxW,
+        max_loss_streak: maxL,
+        wins_per_1k_credits: winsPer1k,
+        damage_per_1k_credits: dmgPer1k,
+        rounds
       };
 
       document.getElementById("kpiRow").innerHTML = `
-        <div class="card"><div style="color:#94a3b8;font-size:12px;">WIN RATE</div><div class="kpi-val">${lastSummary.win_rate_pct}%</div><div style="font-size:12px;color:#94a3b8;">${wins} / ${total} rounds</div></div>
-        <div class="card"><div style="color:#94a3b8;font-size:12px;">FIRST BLOOD CONV.</div><div class="kpi-val">${lastSummary.fb_conversion_pct}%</div><div style="font-size:12px;color:#94a3b8;">${fbWins} / ${fb.length} FB rounds</div></div>
-        <div class="card"><div style="color:#94a3b8;font-size:12px;">ECO UPSETS</div><div class="kpi-val">${upsets.length}</div><div style="font-size:12px;color:#94a3b8;">Rounds: ${lastSummary.eco_upsets.join(", ") || "None"}</div></div>
+        <div class="kpi"><div class="lbl">Win Rate</div><div class="val">${winRate}% (${wins}/${total})</div></div>
+        <div class="kpi"><div class="lbl">First-Blood Conv.</div><div class="val">${fbRate}%</div></div>
+        <div class="kpi"><div class="lbl">Eco Upsets</div><div class="val">${ecoUpsets.length}</div></div>
+        <div class="kpi"><div class="lbl">Max Win Streak</div><div class="val">${maxW}</div></div>
+        <div class="kpi"><div class="lbl">Economy Efficiency</div><div class="val">${dmgPer1k !== null ? dmgPer1k + " dmg/1k" : winsPer1k + " w/1k"}</div></div>
       `;
+      document.getElementById("roundBody").innerHTML = rowsHtml.join("") || '<tr><td colspan="6" style="color:var(--muted);">No rounds provided.</td></tr>';
+      const chartEl = document.getElementById("momentumChart");
+      if (chartEl) chartEl.innerHTML = barsHtml.join("");
+      return true;
+    }
 
-      document.getElementById("roundBody").innerHTML = rounds.map(r => {
-        const isUpset = r.won && Number(r.team_spend) < Number(r.enemy_spend) * 0.65;
-        return `<tr>
-          <td>#${Number(r.round || 0)}</td>
-          <td><span class="tag ${r.won ? "win" : "loss"}">${r.won ? "WIN" : "LOSS"}</span></td>
-          <td>${r.first_blood ? "Yes" : "No"}</td>
-          <td>$${Number(r.team_spend || 0).toLocaleString()}</td>
-          <td>$${Number(r.enemy_spend || 0).toLocaleString()}</td>
-          <td>${isUpset ? '<span class="tag upset">ECO UPSET</span>' : "-"}</td>
-        </tr>`;
-      }).join("");
+    function triggerDl(content, mime, filename) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
+
     function exportSummary() {
-      if (!lastSummary) analyze();
-      const blob = new Blob([JSON.stringify(lastSummary, null, 2)], {type:"application/json"});
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "skytelemetry-summary.json"; a.click();
+      if (!analyze() || !lastSummary) return;
+      triggerDl(JSON.stringify(lastSummary, null, 2) + "\n", "application/json;charset=utf-8", "skytelemetry_summary.json");
     }
+
+    function exportCsv() {
+      if (!analyze() || !lastSummary || !lastSummary.rounds.length) return;
+      const cols = ["round", "map", "site", "won", "first_blood", "team_spend", "enemy_spend", "damage", "eco_upset"];
+      const quote = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const lines = [cols.map(quote).join(","), ...lastSummary.rounds.map(r => cols.map(c => quote(r[c])).join(","))];
+      triggerDl(lines.join("\n") + "\n", "text/csv;charset=utf-8", "skytelemetry_rounds.csv");
+    }
+
+    function handleFileUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("roundsInput").value = String(reader.result || "");
+        analyze();
+      };
+      reader.readAsText(file);
+    }
+
     function loadSample() {
-      document.getElementById("roundsInput").value = JSON.stringify([
-        {round: 1, won: true, first_blood: true, team_spend: 4000, enemy_spend: 4100},
-        {round: 2, won: true, first_blood: true, team_spend: 16500, enemy_spend: 9800},
-        {round: 3, won: false, first_blood: false, team_spend: 17200, enemy_spend: 20500},
-        {round: 4, won: true, first_blood: true, team_spend: 9200, enemy_spend: 21500},
-        {round: 5, won: false, first_blood: true, team_spend: 19800, enemy_spend: 20100},
-        {round: 6, won: true, first_blood: false, team_spend: 20400, enemy_spend: 19900}
-      ], null, 2);
+      document.getElementById("roundsInput").value = JSON.stringify(SAMPLE, null, 2);
       analyze();
     }
-    loadSample();
+
+    analyze();
   </script>
 
-<div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>SkyTelemetry — Esports Match &amp; Economy Analyzer Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Instant download via Gumroad</div></div><a href="https://huuluan.gumroad.com/l/cloud9-x-jetbrains-sky-s-the-limit-hackathon-202-131" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy / Get Bundle</a></div>
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>SkyTelemetry — Esports Match &amp; Economy Analyzer Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Instant digital delivery</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_ePxlwOeJPJCmZ5QM9AyChosGk5qewhGFtzEL043YJQN" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
 </body>
 </html>
