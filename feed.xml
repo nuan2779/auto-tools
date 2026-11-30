@@ -17,10 +17,10 @@
       <description>Skip AI hype and slop: searchable reference dataset of primary engineering docs, eval frameworks, and agent workflow guides.</description>
     </item>
     <item>
-      <title>API Diff &amp; Adapter Generator</title>
+      <title>API Diff &amp; Adapter Generator (Web + Pro CLI Pack)</title>
       <link>https://nuan2779.github.io/auto-tools/products/ask-hn-how-do-you-maintain-apis-2/</link>
       <guid>https://nuan2779.github.io/auto-tools/products/ask-hn-how-do-you-maintain-apis-2/</guid>
-      <description>Detect breaking JSON API changes, spot renamed fields, and generate JS/Python migration adapters in seconds.</description>
+      <description>Detect breaking JSON API changes, spot renamed fields, and enforce PR schema checks with a zero-dependency Python CLI &amp; adapter generator.</description>
     </item>
   </channel>
 </rss>
