@@ -101,11 +101,27 @@
     <div class="grid">
       <div class="card">
         <label for="oldJson">Old API Payload (v1)</label>
-        <textarea id="oldJson"></textarea>
+        <textarea id="oldJson">{
+  "id": 1042,
+  "twitter_username": "@dev_builder",
+  "plan": "pro",
+  "limits": {
+    "daily_requests": 1000,
+    "legacy_quota": 500
+  }
+}</textarea>
       </div>
       <div class="card">
         <label for="newJson">New API Payload (v2)</label>
-        <textarea id="newJson"></textarea>
+        <textarea id="newJson">{
+  "id": "1042",
+  "x_username": "@dev_builder",
+  "plan": "pro",
+  "limits": {
+    "daily_requests": 1000
+  },
+  "rate_tier": "standard"
+}</textarea>
       </div>
     </div>
 
@@ -117,7 +133,12 @@
     </div>
 
     <div class="card" style="margin-bottom: 16px;">
-      <div class="stats" id="statsBar"></div>
+      <div class="stats" id="statsBar">
+        <div class="stat">Likely Renames: <strong>1</strong></div>
+        <div class="stat">Removed Keys: <strong>1</strong></div>
+        <div class="stat">Type Changes: <strong>1</strong></div>
+        <div class="stat">Added Keys: <strong>1</strong></div>
+      </div>
       <div style="overflow-x:auto;">
         <table>
           <thead>
@@ -128,7 +149,12 @@
               <th>New Type / Sample</th>
             </tr>
           </thead>
-          <tbody id="diffBody"></tbody>
+          <tbody id="diffBody">
+            <tr><td><span class="tag tag-ren">RENAMED</span></td><td><code>twitter_username</code> &rarr; <code>x_username</code></td><td>string (@dev_builder)</td><td>string (@dev_builder)</td></tr>
+            <tr><td><span class="tag tag-rem">REMOVED</span></td><td><code>limits.legacy_quota</code></td><td>number (500)</td><td>missing</td></tr>
+            <tr><td><span class="tag tag-typ">TYPE</span></td><td><code>id</code></td><td>number</td><td>string</td></tr>
+            <tr><td><span class="tag tag-add">ADDED</span></td><td><code>rate_tier</code></td><td>-</td><td>string (standard)</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
@@ -139,14 +165,31 @@
           <strong>JavaScript / TypeScript Adapter</strong>
           <button class="btn-sec" style="padding:6px 10px;font-size:12px;" onclick="copyCode('jsOut')">Copy</button>
         </div>
-        <pre id="jsOut"></pre>
+        <pre id="jsOut">export function adaptV2ToV1(payload) {
+  const out = structuredClone(payload ?? {});
+  // Map renamed field: x_username -&gt; twitter_username
+  if (out.twitter_username === undefined) out.twitter_username = payload?.x_username;
+  // Breaking removal: limits.legacy_quota (number)
+  if (out.legacy_quota === undefined) out.legacy_quota = null;
+  // Verify type change at id: number -&gt; string
+  return out;
+}</pre>
       </div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong>Python Adapter</strong>
           <button class="btn-sec" style="padding:6px 10px;font-size:12px;" onclick="copyCode('pyOut')">Copy</button>
         </div>
-        <pre id="pyOut"></pre>
+        <pre id="pyOut">from copy import deepcopy
+
+def adapt_v2_to_v1(payload: dict) -&gt; dict:
+    out = deepcopy(payload or {})
+    # Map renamed field: x_username -&gt; twitter_username
+    out.setdefault("twitter_username", (payload.get("x_username") if isinstance(payload, dict) else None))
+    # Breaking removal: limits.legacy_quota (number)
+    out.setdefault("legacy_quota", None)
+    # Verify type change at id: number -&gt; string
+    return out</pre>
       </div>
     </div>
 
