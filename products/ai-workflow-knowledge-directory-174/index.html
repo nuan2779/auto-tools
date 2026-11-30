@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Curated AI Engineering &amp; Agent Workflow Directory</title>
+  <style>
+    :root { --bg:#0b1120; --panel:#111827; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --blue:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; line-height:1.5; }
+    .wrap { max-width:1040px; margin:0 auto; padding:26px 18px 54px; }
+    .hero { background:linear-gradient(135deg,#0f172a,#1e293b); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:18px; }
+    .hero h1 { margin:0 0 8px; font-size:26px; }
+    .hero p { margin:0; color:#cbd5e1; }
+    .controls { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    input, select { background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:14px; }
+    input { flex:1; min-width:220px; }
+    button { border:none; border-radius:10px; padding:10px 16px; font-weight:700; cursor:pointer; background:var(--green); color:#052e16; }
+    .btn-sec { background:#1e293b; color:var(--text); border:1px solid var(--border); }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    table { width:100%; border-collapse:collapse; font-size:13.5px; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--muted); font-size:12px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#1e293b; border:1px solid var(--border); color:#93c5fd; }
+    a { color:var(--blue); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Curated AI Engineering &amp; Workflow Directory</h1>
+      <p>High-signal primary documentation, agent architecture guides, and evaluation resources — curated to filter out AI hype and slop.</p>
+    </div>
+    <div class="controls">
+      <input id="searchBox" type="text" placeholder="Filter by keyword (evals, agent, sqlite, prompt...)" oninput="renderTable()" />
+      <select id="catSelect" onchange="renderTable()">
+        <option value="">All Categories</option>
+        <option value="Agents & Workflows">Agents &amp; Workflows</option>
+        <option value="Prompting & Evals">Prompting &amp; Evals</option>
+        <option value="Production ML">Production ML</option>
+        <option value="Applied LLM Tooling">Applied LLM Tooling</option>
+        <option value="Models & Tools">Models &amp; Tools</option>
+        <option value="Benchmarks">Benchmarks</option>
+        <option value="Retrieval & Memory">Retrieval &amp; Memory</option>
+      </select>
+      <button onclick="exportCsv()">Export Filtered CSV</button>
+      <button class="btn-sec" onclick="resetFilters()">Reset</button>
+    </div>
+    <div class="card" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>Resource</th><th>Category</th><th>Signal</th><th>Why It Matters</th></tr>
+        </thead>
+        <tbody id="rowsBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    const RESOURCES = [
+      {name:"Anthropic Building Effective Agents",category:"Agents & Workflows",signal:"Primary Engineering",url:"https://www.anthropic.com/research/building-effective-agents",why:"Practical breakdown of workflows vs autonomous agents without framework bloat."},
+      {name:"OpenAI Prompt Engineering Guide",category:"Prompting & Evals",signal:"Primary Docs",url:"https://platform.openai.com/docs/guides/prompt-engineering",why:"Concise tactical patterns for structured outputs and reliability."},
+      {name:"Google Gemini API Docs",category:"Models & Tools",signal:"Primary Docs",url:"https://ai.google.dev/gemini-api/docs",why:"Official reference for structured JSON output, function calling, and thinking budgets."},
+      {name:"Chip Huyen AI Engineering Notes",category:"Production ML",signal:"Practitioner",url:"https://huyenchip.com/blog/",why:"Deep systems analysis on evaluation, latency, cost, and production RAG."},
+      {name:"Simon Willison Weblog",category:"Applied LLM Tooling",signal:"Practitioner",url:"https://simonwillison.net/",why:"Hands-on experiments with CLI tools, SQLite, and local LLM workflows."},
+      {name:"Hamel Husain LLM Evals FAQ",category:"Prompting & Evals",signal:"Practitioner",url:"https://hamel.dev/blog/posts/evals/",why:"Concrete guide to building error-analysis-first eval suites."},
+      {name:"Hugging Face Open LLM Leaderboard",category:"Benchmarks",signal:"Open Data",url:"https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard",why:"Reproducible open-weight model comparisons across standard benchmarks."},
+      {name:"LMSYS Chatbot Arena",category:"Benchmarks",signal:"Open Data",url:"https://lmarena.ai/",why:"Blind human preference rankings across frontier and open models."},
+      {name:"MCP Specification",category:"Agents & Workflows",signal:"Protocol Spec",url:"https://modelcontextprotocol.io/",why:"Standardized protocol for connecting agents to local tools and data sources."},
+      {name:"SQLite FTS5 Documentation",category:"Retrieval & Memory",signal:"Primary Docs",url:"https://www.sqlite.org/fts5.html",why:"Zero-dependency full-text search engine ideal for local agent memory."}
+    ];
+    function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+    function getFiltered(){
+      const q=document.getElementById("searchBox").value.trim().toLowerCase();
+      const c=document.getElementById("catSelect").value;
+      return RESOURCES.filter(r=>(!c||r.category===c)&&(!q||(r.name+" "+r.category+" "+r.why).toLowerCase().includes(q)));
+    }
+    function renderTable(){
+      const items=getFiltered();
+      document.getElementById("rowsBody").innerHTML=items.length?items.map(r=>`
+        <tr>
+          <td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(r.name)}</strong></a></td>
+          <td><span class="badge">${esc(r.category)}</span></td>
+          <td>${esc(r.signal)}</td>
+          <td>${esc(r.why)}</td>
+        </tr>`).join(""):`<tr><td colspan="4" style="color:#94a3b8;">No matching resources.</td></tr>`;
+    }
+    function resetFilters(){document.getElementById("searchBox").value="";document.getElementById("catSelect").value="";renderTable();}
+    function exportCsv(){
+      const rows=[["Name","Category","Signal","URL","Why"]];
+      for(const r of getFiltered()) rows.push([r.name,r.category,r.signal,r.url,r.why].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(","));
+      const blob=new Blob([rows.join("\n")],{type:"text/csv;charset=utf-8"});
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ai-resources.csv";a.click();
+    }
+    renderTable();
+  </script>
+
+<div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Curated AI Engineering &amp; Agent Workflow Directory</strong><div style="font-size:13px;color:#94a3b8;">Free / Pay What You Want ($0+) — Instant download via Gumroad</div></div><a href="https://huuluan.gumroad.com/l/ai-workflow-knowledge-directory-174" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy / Get Bundle</a></div>
+</body>
+</html>
