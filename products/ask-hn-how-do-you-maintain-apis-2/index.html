@@ -181,27 +181,29 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong>JavaScript / TypeScript Adapter</strong>
-          <button class="btn-sec" style="padding:6px 10px;font-size:12px;" onclick="copyCode('jsOut')">Copy</button>
+          <button class="btn-sec" style="padding:6px 10px;font-size:12px;" onclick="copyCode('jsOut', this)">Copy</button>
         </div>
         <pre id="jsOut">export function adaptV2ToV1(payload) {
-  const out = structuredClone(payload ?? {});
+  if (payload === null || payload === undefined) return payload;
+  const out = structuredClone(payload);
+  // Remove v2-only field: rate_tier
+  delete out[&quot;rate_tier&quot;];
   // Map renamed field: x_username -&gt; twitter_username
   if (out[&quot;twitter_username&quot;] === undefined) out[&quot;twitter_username&quot;] = payload?.[&quot;x_username&quot;];
   delete out[&quot;x_username&quot;];
-  // Restore removed nested field: limits.legacy_quota (number)
-  if (!out[&quot;limits&quot;] || typeof out[&quot;limits&quot;] !== &#x27;object&#x27;) out[&quot;limits&quot;] = {};
+  // Restore removed field: limits.legacy_quota (number)
+  if (!out[&quot;limits&quot;] || typeof out[&quot;limits&quot;] !== &quot;object&quot; || Array.isArray(out[&quot;limits&quot;])) out[&quot;limits&quot;] = {};
   if (out[&quot;limits&quot;][&quot;legacy_quota&quot;] === undefined) out[&quot;limits&quot;][&quot;legacy_quota&quot;] = null;
   // Coerce type at id: string -&gt; number
-  if (out?.[&quot;id&quot;] !== undefined &amp;&amp; out?.[&quot;id&quot;] !== null) out[&quot;id&quot;] = (Number.isNaN(Number(out?.[&quot;id&quot;])) ? out?.[&quot;id&quot;] : Number(out?.[&quot;id&quot;]));
-  // Remove v2-only field: rate_tier
-  delete out[&quot;rate_tier&quot;];
-  // Adapt array items in items[]
+  if (out?.[&quot;id&quot;] !== undefined &amp;&amp; out?.[&quot;id&quot;] !== null) out[&quot;id&quot;] = (typeof out?.[&quot;id&quot;] !== &quot;object&quot; &amp;&amp; String(out?.[&quot;id&quot;]).trim() !== &quot;&quot; &amp;&amp; !Number.isNaN(Number(out?.[&quot;id&quot;])) ? Number(out?.[&quot;id&quot;]) : out?.[&quot;id&quot;]);
   if (Array.isArray(out?.[&quot;items&quot;])) {
-    out[&quot;items&quot;] = out?.[&quot;items&quot;].map((item) =&gt; {
-      const next = structuredClone(item ?? {});
-      if (next[&quot;unit_price&quot;] === undefined) next[&quot;unit_price&quot;] = item?.[&quot;item_price&quot;];
-      delete next[&quot;item_price&quot;];
-      return next;
+    out[&quot;items&quot;] = out?.[&quot;items&quot;].map((item1) =&gt; {
+      if (!item1 || typeof item1 !== &quot;object&quot;) return item1;
+      const next1 = structuredClone(item1);
+      // Map renamed field: items[0].item_price -&gt; items[0].unit_price
+      if (next1[&quot;unit_price&quot;] === undefined) next1[&quot;unit_price&quot;] = item1?.[&quot;item_price&quot;];
+      delete next1[&quot;item_price&quot;];
+      return next1;
     });
   }
   return out;
@@ -210,7 +212,7 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong>Python Adapter</strong>
-          <button class="btn-sec" style="padding:6px 10px;font-size:12px;" onclick="copyCode('pyOut')">Copy</button>
+          <button class="btn-sec" style="padding:6px 10px;font-size:12px;" onclick="copyCode('pyOut', this)">Copy</button>
         </div>
         <pre id="pyOut">from copy import deepcopy
 
@@ -223,66 +225,64 @@ def _get_in(obj, keys):
     return cur
 
 def _set_default_in(obj, keys, val):
+    if not isinstance(obj, dict) or not keys: return
     cur = obj
     for k in keys[:-1]:
-        if not isinstance(cur.get(k), dict):
-            cur[k] = {}
+        if not isinstance(cur.get(k), dict): cur[k] = {}
         cur = cur[k]
     cur.setdefault(keys[-1], val)
 
 def _set_in(obj, keys, val):
+    if not isinstance(obj, dict) or not keys: return
     cur = obj
     for k in keys[:-1]:
-        if not isinstance(cur.get(k), dict):
-            cur[k] = {}
+        if not isinstance(cur.get(k), dict): cur[k] = {}
         cur = cur[k]
     cur[keys[-1]] = val
 
 def _del_in(obj, keys):
+    if not isinstance(obj, dict) or not keys: return
     cur = obj
     for k in keys[:-1]:
-        if not isinstance(cur, dict):
-            return
+        if not isinstance(cur, dict): return
         cur = cur.get(k)
-    if isinstance(cur, dict):
-        cur.pop(keys[-1], None)
+    if isinstance(cur, dict): cur.pop(keys[-1], None)
 
 def _to_number(v):
-    if isinstance(v, (int, float)) and not isinstance(v, bool):
-        return v
-    try:
-        return int(v) if str(v).strip().lstrip(&#x27;-&#x27;).isdigit() else float(v)
-    except (TypeError, ValueError):
-        return v
+    if isinstance(v, (int, float)) and not isinstance(v, bool): return v
+    s = str(v).strip()
+    if not s: return v
+    try: return int(s) if s.lstrip(&#x27;-&#x27;).isdigit() else float(s)
+    except (TypeError, ValueError): return v
 
 def _to_bool(v):
-    if isinstance(v, str):
-        return v.strip().lower() in {&#x27;1&#x27;, &#x27;true&#x27;, &#x27;yes&#x27;}
+    if isinstance(v, str): return v.strip().lower() in {&#x27;1&#x27;, &#x27;true&#x27;, &#x27;yes&#x27;}
     return bool(v)
 
-def adapt_v2_to_v1(payload: dict) -&gt; dict:
-    out = deepcopy(payload or {})
-    # Map renamed field: x_username -&gt; twitter_username
-    _set_default_in(out, [&#x27;twitter_username&#x27;], _get_in(payload, [&#x27;x_username&#x27;]))
-    _del_in(out, [&#x27;x_username&#x27;])
-    # Restore removed nested field: limits.legacy_quota (number)
-    _set_default_in(out, [&#x27;limits&#x27;, &#x27;legacy_quota&#x27;], None)
-    # Coerce type at id: string -&gt; number
-    _raw = _get_in(out, [&#x27;id&#x27;])
-    if _raw is not None: _set_in(out, [&#x27;id&#x27;], _to_number(_raw))
+def adapt_v2_to_v1(payload):
+    if payload is None: return None
+    out = deepcopy(payload)
     # Remove v2-only field: rate_tier
-    _del_in(out, [&#x27;rate_tier&#x27;])
-    # Adapt array items in items[]
-    _arr = _get_in(out, [&#x27;items&#x27;])
-    if isinstance(_arr, list):
-        _next_items = []
-        for _item in _arr:
-            _row = deepcopy(_item) if isinstance(_item, dict) else _item
-            if isinstance(_row, dict):
-                _set_default_in(_row, [&#x27;unit_price&#x27;], _get_in(_item, [&#x27;item_price&#x27;]))
-                _del_in(_row, [&#x27;item_price&#x27;])
-            _next_items.append(_row)
-        _set_in(out, [&#x27;items&#x27;], _next_items)
+    _del_in(out, [&quot;rate_tier&quot;])
+    # Map renamed field: x_username -&gt; twitter_username
+    _set_default_in(out, [&quot;twitter_username&quot;], _get_in(payload, [&quot;x_username&quot;]))
+    _del_in(out, [&quot;x_username&quot;])
+    # Restore removed field: limits.legacy_quota (number)
+    _set_default_in(out, [&quot;limits&quot;,&quot;legacy_quota&quot;], None)
+    # Coerce type at id: string -&gt; number
+    _raw = _get_in(out, [&quot;id&quot;])
+    if _raw is not None: _set_in(out, [&quot;id&quot;], _to_number(_raw))
+    _arr1 = _get_in(out, [&quot;items&quot;])
+    if isinstance(_arr1, list):
+        _items1 = []
+        for _item1 in _arr1:
+            _row1 = deepcopy(_item1) if isinstance(_item1, dict) else _item1
+            if isinstance(_row1, dict):
+                # Map renamed field: items[0].item_price -&gt; items[0].unit_price
+                _set_default_in(_row1, [&quot;unit_price&quot;], _get_in(_item1, [&quot;item_price&quot;]))
+                _del_in(_row1, [&quot;item_price&quot;])
+            _items1.append(_row1)
+        _set_in(out, [&quot;items&quot;], _items1)
     return out</pre>
       </div>
     </div>
@@ -296,6 +296,8 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
   </div>
 
   <script>
+    const ROOT_ARRAY_SENTINEL = "__root__";
+    const ARRAY_ITEM_TAG = "__arr__";
     let lastReportMd = "";
 
     function esc(str) {
@@ -312,78 +314,96 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       return typeof val;
     }
 
-    function flattenSchema(obj, prefix, out) {
+    function formatDisplayPath(segs) {
+      const out = [];
+      for (const s of segs) {
+        if (s === ARRAY_ITEM_TAG) {
+          if (out.length) out[out.length - 1] += "[0]";
+          else out.push("[0]");
+        } else {
+          out.push(s);
+        }
+      }
+      return out.join(".") || "root";
+    }
+
+    function segKey(segs) {
+      return JSON.stringify(segs);
+    }
+
+    function flattenSchema(obj, segs, out) {
       if (obj === null || typeof obj !== "object") {
-        if (prefix) out[prefix] = { type: kindOf(obj), value: obj };
+        if (segs.length) out[segKey(segs)] = { segs, type: kindOf(obj), value: obj, display: formatDisplayPath(segs) };
         return;
       }
       if (Array.isArray(obj)) {
-        out[prefix || "root"] = { type: "array", value: obj.length + " items" };
+        const keySegs = segs.length ? segs : [ROOT_ARRAY_SENTINEL];
+        out[segKey(keySegs)] = { segs: keySegs, type: "array", value: obj.length + " items", display: formatDisplayPath(segs) };
         if (obj.length > 0 && typeof obj[0] === "object" && obj[0] !== null) {
-          flattenSchema(obj[0], (prefix ? prefix + "[0]" : "[0]"), out);
+          flattenSchema(obj[0], [...segs, ARRAY_ITEM_TAG], out);
         }
         return;
       }
       for (const key of Object.keys(obj)) {
-        const path = prefix ? prefix + "." + key : key;
+        const nextSegs = [...segs, String(key)];
         const val = obj[key];
         if (val !== null && typeof val === "object" && !Array.isArray(val)) {
-          flattenSchema(val, path, out);
+          flattenSchema(val, nextSegs, out);
         } else if (Array.isArray(val)) {
-          out[path] = { type: "array", value: "array(" + val.length + ")" };
+          out[segKey(nextSegs)] = { segs: nextSegs, type: "array", value: "array(" + val.length + ")", display: formatDisplayPath(nextSegs) };
           if (val.length > 0 && typeof val[0] === "object" && val[0] !== null) {
-            flattenSchema(val[0], path + "[0]", out);
+            flattenSchema(val[0], [...nextSegs, ARRAY_ITEM_TAG], out);
           }
         } else {
-          out[path] = { type: kindOf(val), value: val };
+          out[segKey(nextSegs)] = { segs: nextSegs, type: kindOf(val), value: val, display: formatDisplayPath(nextSegs) };
         }
       }
-    }
-
-    function parentContainer(path) {
-      const idx = path.lastIndexOf(".");
-      return idx === -1 ? "" : path.slice(0, idx);
     }
 
     function computeDiff(oldObj, newObj) {
       const oldMap = {};
       const newMap = {};
-      flattenSchema(oldObj, "", oldMap);
-      flattenSchema(newObj, "", newMap);
+      flattenSchema(oldObj, [], oldMap);
+      flattenSchema(newObj, [], newMap);
 
       const removed = [];
       const added = [];
       const typeChanged = [];
       const renamed = [];
 
-      for (const path of Object.keys(oldMap)) {
-        if (!(path in newMap)) {
-          removed.push({ path, oldInfo: oldMap[path] });
-        } else if (oldMap[path].type !== newMap[path].type) {
-          typeChanged.push({ path, oldInfo: oldMap[path], newInfo: newMap[path] });
+      for (const k of Object.keys(oldMap)) {
+        if (!(k in newMap)) {
+          removed.push({ segs: oldMap[k].segs, path: oldMap[k].display, oldInfo: oldMap[k] });
+        } else if (oldMap[k].type !== newMap[k].type) {
+          typeChanged.push({ segs: oldMap[k].segs, path: oldMap[k].display, oldInfo: oldMap[k], newInfo: newMap[k] });
         }
       }
-      for (const path of Object.keys(newMap)) {
-        if (!(path in oldMap)) {
-          added.push({ path, newInfo: newMap[path] });
+      for (const k of Object.keys(newMap)) {
+        if (!(k in oldMap)) {
+          added.push({ segs: newMap[k].segs, path: newMap[k].display, newInfo: newMap[k] });
         }
       }
 
       const usedAdded = new Set();
       const stillRemoved = [];
       for (const rem of removed) {
-        const remLeaf = rem.path.split(".").pop();
-        const remParent = parentContainer(rem.path);
+        const last = rem.segs[rem.segs.length - 1];
+        if (last === ARRAY_ITEM_TAG || last === ROOT_ARRAY_SENTINEL) {
+          stillRemoved.push(rem);
+          continue;
+        }
+        const remParent = segKey(rem.segs.slice(0, -1));
         let bestIdx = -1;
         for (let i = 0; i < added.length; i++) {
           if (usedAdded.has(i)) continue;
           const add = added[i];
-          if (parentContainer(add.path) !== remParent) continue;
+          const addLast = add.segs[add.segs.length - 1];
+          if (addLast === ARRAY_ITEM_TAG || addLast === ROOT_ARRAY_SENTINEL) continue;
+          if (segKey(add.segs.slice(0, -1)) !== remParent) continue;
           const sameValue = JSON.stringify(rem.oldInfo.value) === JSON.stringify(add.newInfo.value);
           const sameType = rem.oldInfo.type === add.newInfo.type;
-          const addLeaf = add.path.split(".").pop();
-          const similarSuffix = remLeaf.includes("_") && addLeaf.includes("_") &&
-            remLeaf.split("_").slice(1).join("_") === addLeaf.split("_").slice(1).join("_");
+          const similarSuffix = last.includes("_") && addLast.includes("_") &&
+            last.split("_").slice(1).join("_") === addLast.split("_").slice(1).join("_");
           if (sameType && (sameValue || similarSuffix)) {
             bestIdx = i;
             break;
@@ -392,6 +412,8 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
         if (bestIdx !== -1) {
           usedAdded.add(bestIdx);
           renamed.push({
+            oldSegs: rem.segs,
+            newSegs: added[bestIdx].segs,
             oldPath: rem.path,
             newPath: added[bestIdx].path,
             oldInfo: rem.oldInfo,
@@ -405,44 +427,104 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       return { removed: stillRemoved, added: stillAdded, typeChanged, renamed };
     }
 
-    function splitArrayScope(path) {
-      const idx = path.indexOf("[0].");
-      if (idx !== -1) return [path.slice(0, idx), path.slice(idx + 4)];
-      return ["", path];
+    function buildScopeTree(diff) {
+      const newNode = () => ({ renamed: [], removed: [], typeChanged: [], added: [], children: new Map() });
+      const root = newNode();
+      const splitNext = (segs) => {
+        const idx = segs.indexOf(ARRAY_ITEM_TAG);
+        return idx === -1 ? [[], segs] : [segs.slice(0, idx), segs.slice(idx + 1)];
+      };
+      const getChild = (node, keySegs) => {
+        const k = segKey(keySegs);
+        if (!node.children.has(k)) node.children.set(k, { keySegs, node: newNode() });
+        return node.children.get(k).node;
+      };
+      const placeOp = (node, bucket, segs, payload) => {
+        const [arrSegs, rest] = splitNext(segs);
+        if (!arrSegs.length && segs[0] !== ARRAY_ITEM_TAG) {
+          node[bucket].push({ ...payload, relSegs: rest });
+          return;
+        }
+        const key = segs[0] === ARRAY_ITEM_TAG ? [ROOT_ARRAY_SENTINEL] : arrSegs;
+        placeOp(getChild(node, key), bucket, segs[0] === ARRAY_ITEM_TAG ? segs.slice(1) : rest, payload);
+      };
+      const placeRename = (node, oldS, newS, payload) => {
+        const [arrO, restO] = splitNext(oldS);
+        const [arrN, restN] = splitNext(newS);
+        if (oldS[0] === ARRAY_ITEM_TAG && newS[0] === ARRAY_ITEM_TAG) {
+          placeRename(getChild(node, [ROOT_ARRAY_SENTINEL]), oldS.slice(1), newS.slice(1), payload);
+        } else if (arrO.length && segKey(arrO) === segKey(arrN)) {
+          placeRename(getChild(node, arrO), restO, restN, payload);
+        } else {
+          node.renamed.push({ ...payload, relOld: oldS, relNew: newS });
+        }
+      };
+
+      const restoredPrefixes = new Set();
+      for (const r of diff.renamed) {
+        for (let i = 1; i <= r.oldSegs.length; i++) restoredPrefixes.add(segKey(r.oldSegs.slice(0, i)));
+      }
+      for (const rem of diff.removed) {
+        for (let i = 1; i <= rem.segs.length; i++) restoredPrefixes.add(segKey(rem.segs.slice(0, i)));
+      }
+
+      for (const r of diff.renamed) placeRename(root, r.oldSegs, r.newSegs, r);
+      for (const rem of diff.removed) {
+        const last = rem.segs[rem.segs.length - 1];
+        if (last === ROOT_ARRAY_SENTINEL || last === ARRAY_ITEM_TAG) continue;
+        placeOp(root, "removed", rem.segs, rem);
+      }
+      for (const tc of diff.typeChanged) placeOp(root, "typeChanged", tc.segs, tc);
+      for (const add of diff.added) {
+        const last = add.segs[add.segs.length - 1];
+        if (last === ROOT_ARRAY_SENTINEL || last === ARRAY_ITEM_TAG) continue;
+        const addK = segKey(add.segs);
+        let collides = restoredPrefixes.has(addK);
+        if (!collides) {
+          for (const rpJson of restoredPrefixes) {
+            const rp = JSON.parse(rpJson);
+            if (rp.length >= add.segs.length && segKey(rp.slice(0, add.segs.length)) === addK) {
+              collides = true;
+              break;
+            }
+          }
+        }
+        if (!collides) placeOp(root, "added", add.segs, add);
+      }
+      return root;
     }
 
-    function jsGetSafe(rootVar, path) {
-      return rootVar + path.split(".").filter(Boolean).map(p => `?.[${JSON.stringify(p)}]`).join("");
+    function jsSafeGet(rootVar, segs) {
+      return rootVar + segs.map(s => `?.[${JSON.stringify(s)}]`).join("");
     }
-
-    function jsSetNested(rootVar, path, valExpr, indent) {
-      const parts = path.split(".").filter(Boolean);
+    function jsLeaf(rootVar, segs) {
+      return rootVar + segs.map(s => `[${JSON.stringify(s)}]`).join("");
+    }
+    function jsSetNested(rootVar, segs, valExpr, indent) {
+      if (!segs.length) return [];
       const lines = [];
       let cur = rootVar;
-      for (let i = 0; i < parts.length - 1; i++) {
-        const nxt = `${cur}[${JSON.stringify(parts[i])}]`;
-        lines.push(`${indent}if (!${nxt} || typeof ${nxt} !== "object") ${nxt} = {};`);
+      for (let i = 0; i < segs.length - 1; i++) {
+        const nxt = `${cur}[${JSON.stringify(segs[i])}]`;
+        lines.push(`${indent}if (!${nxt} || typeof ${nxt} !== "object" || Array.isArray(${nxt})) ${nxt} = {};`);
         cur = nxt;
       }
-      const leaf = `${cur}[${JSON.stringify(parts[parts.length - 1])}]`;
+      const leaf = `${cur}[${JSON.stringify(segs[segs.length - 1])}]`;
       lines.push(`${indent}if (${leaf} === undefined) ${leaf} = ${valExpr};`);
       return lines;
     }
-
-    function jsDeleteNested(rootVar, path, indent) {
-      const parts = path.split(".").filter(Boolean);
-      if (parts.length === 1) return `${indent}delete ${rootVar}[${JSON.stringify(parts[0])}];`;
-      const parent = jsGetSafe(rootVar, parts.slice(0, -1).join("."));
-      return `${indent}if (${parent}) delete ${parent}[${JSON.stringify(parts[parts.length - 1])}];`;
+    function jsDeleteNested(rootVar, segs, indent) {
+      if (!segs.length) return "";
+      if (segs.length === 1) return `${indent}delete ${rootVar}[${JSON.stringify(segs[0])}];`;
+      const parent = jsSafeGet(rootVar, segs.slice(0, -1));
+      return `${indent}if (${parent} && typeof ${parent} === "object") delete ${parent}[${JSON.stringify(segs[segs.length - 1])}];`;
     }
-
     function jsCoerce(expr, targetType) {
-      if (targetType === "number") return `(Number.isNaN(Number(${expr})) ? ${expr} : Number(${expr}))`;
+      if (targetType === "number") return `(typeof ${expr} !== "object" && String(${expr}).trim() !== "" && !Number.isNaN(Number(${expr})) ? Number(${expr}) : ${expr})`;
       if (targetType === "string") return `String(${expr})`;
-      if (targetType === "boolean") return `(typeof ${expr} === "string" ? ${expr}.toLowerCase() === "true" : Boolean(${expr}))`;
+      if (targetType === "boolean") return `(typeof ${expr} === "string" ? ["1","true","yes"].includes(${expr}.trim().toLowerCase()) : Boolean(${expr}))`;
       return expr;
     }
-
     function pyCoerceFn(targetType) {
       if (targetType === "number") return "_to_number";
       if (targetType === "string") return "str";
@@ -450,14 +532,113 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       return "";
     }
 
-    function pyList(path) {
-      return JSON.stringify(path.split(".").filter(Boolean));
+    function emitJsScope(node, objVar, srcVar, indent, strictCleanup, counter) {
+      const lines = [];
+      if (strictCleanup) {
+        for (const a of node.added) {
+          const d = jsDeleteNested(objVar, a.relSegs, indent);
+          if (d) { lines.push(`${indent}// Remove v2-only field: ${a.path}`, d); }
+        }
+      }
+      for (const r of node.renamed) {
+        lines.push(`${indent}// Map renamed field: ${r.newPath} -> ${r.oldPath}`);
+        lines.push(...jsSetNested(objVar, r.relOld, jsSafeGet(srcVar, r.relNew), indent));
+        if (strictCleanup) { const d = jsDeleteNested(objVar, r.relNew, indent); if (d) lines.push(d); }
+      }
+      for (const rem of node.removed) {
+        lines.push(`${indent}// Restore removed field: ${rem.path} (${rem.oldInfo.type})`);
+        lines.push(...jsSetNested(objVar, rem.relSegs, "null", indent));
+      }
+      for (const tc of node.typeChanged) {
+        const tType = tc.oldInfo.type;
+        if (!["number", "string", "boolean"].includes(tType)) {
+          lines.push(`${indent}// Type changed at ${tc.path}: ${tc.newInfo.type} -> ${tType}`);
+          continue;
+        }
+        const rawJs = jsSafeGet(objVar, tc.relSegs);
+        const leafJs = jsLeaf(objVar, tc.relSegs);
+        lines.push(`${indent}// Coerce type at ${tc.path}: ${tc.newInfo.type} -> ${tType}`);
+        lines.push(`${indent}if (${rawJs} !== undefined && ${rawJs} !== null) ${leafJs} = ${jsCoerce(rawJs, tType)};`);
+      }
+      for (const { keySegs, node: child } of node.children.values()) {
+        counter[0] += 1;
+        const idxId = counter[0];
+        const itemV = `item${idxId}`;
+        const nextV = `next${idxId}`;
+        if (keySegs.length === 1 && keySegs[0] === ROOT_ARRAY_SENTINEL) {
+          lines.push(`${indent}if (Array.isArray(${objVar})) {`, `${indent}  return ${objVar}.map((${itemV}) => {`);
+        } else {
+          const arrRef = jsSafeGet(objVar, keySegs);
+          const arrAssign = jsLeaf(objVar, keySegs);
+          lines.push(`${indent}if (Array.isArray(${arrRef})) {`, `${indent}  ${arrAssign} = ${arrRef}.map((${itemV}) => {`);
+        }
+        lines.push(`${indent}    if (!${itemV} || typeof ${itemV} !== "object") return ${itemV};`);
+        lines.push(`${indent}    const ${nextV} = structuredClone(${itemV});`);
+        lines.push(...emitJsScope(child, nextV, itemV, indent + "    ", strictCleanup, counter));
+        lines.push(`${indent}    return ${nextV};`, `${indent}  });`, `${indent}}`);
+      }
+      return lines;
+    }
+
+    function emitPyScope(node, objVar, srcVar, indent, strictCleanup, counter) {
+      const lines = [];
+      if (strictCleanup) {
+        for (const a of node.added) {
+          lines.push(`${indent}# Remove v2-only field: ${a.path}`);
+          lines.push(`${indent}_del_in(${objVar}, ${JSON.stringify(a.relSegs)})`);
+        }
+      }
+      for (const r of node.renamed) {
+        lines.push(`${indent}# Map renamed field: ${r.newPath} -> ${r.oldPath}`);
+        lines.push(`${indent}_set_default_in(${objVar}, ${JSON.stringify(r.relOld)}, _get_in(${srcVar}, ${JSON.stringify(r.relNew)}))`);
+        if (strictCleanup) lines.push(`${indent}_del_in(${objVar}, ${JSON.stringify(r.relNew)})`);
+      }
+      for (const rem of node.removed) {
+        lines.push(`${indent}# Restore removed field: ${rem.path} (${rem.oldInfo.type})`);
+        lines.push(`${indent}_set_default_in(${objVar}, ${JSON.stringify(rem.relSegs)}, None)`);
+      }
+      for (const tc of node.typeChanged) {
+        const fn = pyCoerceFn(tc.oldInfo.type);
+        if (!fn) {
+          lines.push(`${indent}# Type changed at ${tc.path}: ${tc.newInfo.type} -> ${tc.oldInfo.type}`);
+          continue;
+        }
+        lines.push(`${indent}# Coerce type at ${tc.path}: ${tc.newInfo.type} -> ${tc.oldInfo.type}`);
+        lines.push(`${indent}_raw = _get_in(${objVar}, ${JSON.stringify(tc.relSegs)})`);
+        lines.push(`${indent}if _raw is not None: _set_in(${objVar}, ${JSON.stringify(tc.relSegs)}, ${fn}(_raw))`);
+      }
+      for (const { keySegs, node: child } of node.children.values()) {
+        counter[0] += 1;
+        const idxId = counter[0];
+        const arrV = `_arr${idxId}`, itemV = `_item${idxId}`, rowV = `_row${idxId}`, outV = `_items${idxId}`;
+        const isRoot = keySegs.length === 1 && keySegs[0] === ROOT_ARRAY_SENTINEL;
+        if (isRoot) {
+          lines.push(`${indent}if isinstance(${objVar}, list):`);
+        } else {
+          lines.push(`${indent}${arrV} = _get_in(${objVar}, ${JSON.stringify(keySegs)})`);
+          lines.push(`${indent}if isinstance(${arrV}, list):`);
+        }
+        lines.push(`${indent}    ${outV} = []`);
+        lines.push(`${indent}    for ${itemV} in ${isRoot ? objVar : arrV}:`);
+        lines.push(`${indent}        ${rowV} = deepcopy(${itemV}) if isinstance(${itemV}, dict) else ${itemV}`);
+        lines.push(`${indent}        if isinstance(${rowV}, dict):`);
+        const sub = emitPyScope(child, rowV, itemV, indent + "            ", strictCleanup, counter);
+        lines.push(...(sub.length ? sub : [`${indent}            pass`]));
+        lines.push(`${indent}        ${outV}.append(${rowV})`);
+        lines.push(isRoot ? `${indent}    return ${outV}` : `${indent}    _set_in(${objVar}, ${JSON.stringify(keySegs)}, ${outV})`);
+      }
+      return lines;
     }
 
     function buildAdapters(diff, strictCleanup) {
+      const tree = buildScopeTree(diff);
       const jsLines = [
         "export function adaptV2ToV1(payload) {",
-        "  const out = structuredClone(payload ?? {});"
+        "  if (payload === null || payload === undefined) return payload;",
+        "  const out = structuredClone(payload);",
+        ...emitJsScope(tree, "out", "payload", "  ", strictCleanup, [0]),
+        "  return out;",
+        "}"
       ];
       const pyLines = [
         "from copy import deepcopy",
@@ -471,168 +652,46 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
         "    return cur",
         "",
         "def _set_default_in(obj, keys, val):",
+        "    if not isinstance(obj, dict) or not keys: return",
         "    cur = obj",
         "    for k in keys[:-1]:",
-        "        if not isinstance(cur.get(k), dict):",
-        "            cur[k] = {}",
+        "        if not isinstance(cur.get(k), dict): cur[k] = {}",
         "        cur = cur[k]",
         "    cur.setdefault(keys[-1], val)",
         "",
         "def _set_in(obj, keys, val):",
+        "    if not isinstance(obj, dict) or not keys: return",
         "    cur = obj",
         "    for k in keys[:-1]:",
-        "        if not isinstance(cur.get(k), dict):",
-        "            cur[k] = {}",
+        "        if not isinstance(cur.get(k), dict): cur[k] = {}",
         "        cur = cur[k]",
         "    cur[keys[-1]] = val",
         "",
         "def _del_in(obj, keys):",
+        "    if not isinstance(obj, dict) or not keys: return",
         "    cur = obj",
         "    for k in keys[:-1]:",
-        "        if not isinstance(cur, dict):",
-        "            return",
+        "        if not isinstance(cur, dict): return",
         "        cur = cur.get(k)",
-        "    if isinstance(cur, dict):",
-        "        cur.pop(keys[-1], None)",
+        "    if isinstance(cur, dict): cur.pop(keys[-1], None)",
         "",
         "def _to_number(v):",
-        "    if isinstance(v, (int, float)) and not isinstance(v, bool):",
-        "        return v",
-        "    try:",
-        "        return int(v) if str(v).strip().lstrip('-').isdigit() else float(v)",
-        "    except (TypeError, ValueError):",
-        "        return v",
+        "    if isinstance(v, (int, float)) and not isinstance(v, bool): return v",
+        "    s = str(v).strip()",
+        "    if not s: return v",
+        "    try: return int(s) if s.lstrip('-').isdigit() else float(s)",
+        "    except (TypeError, ValueError): return v",
         "",
         "def _to_bool(v):",
-        "    if isinstance(v, str):",
-        "        return v.strip().lower() in {'1', 'true', 'yes'}",
+        "    if isinstance(v, str): return v.strip().lower() in {'1', 'true', 'yes'}",
         "    return bool(v)",
         "",
-        "def adapt_v2_to_v1(payload: dict) -> dict:",
-        "    out = deepcopy(payload or {})"
+        "def adapt_v2_to_v1(payload):",
+        "    if payload is None: return None",
+        "    out = deepcopy(payload)",
+        ...emitPyScope(tree, "out", "payload", "    ", strictCleanup, [0]),
+        "    return out"
       ];
-
-      const arrayScopes = {};
-      const ensureScope = (arr) => {
-        if (!arrayScopes[arr]) arrayScopes[arr] = { renamed: [], removed: [], typeChanged: [], added: [] };
-        return arrayScopes[arr];
-      };
-
-      for (const r of diff.renamed) {
-        const [arrOld, relOld] = splitArrayScope(r.oldPath);
-        const [arrNew, relNew] = splitArrayScope(r.newPath);
-        if (arrOld && arrOld === arrNew) {
-          ensureScope(arrOld).renamed.push({ relOld, relNew });
-          continue;
-        }
-        jsLines.push(`  // Map renamed field: ${r.newPath} -> ${r.oldPath}`);
-        jsLines.push(...jsSetNested("out", r.oldPath, jsGetSafe("payload", r.newPath), "  "));
-        if (strictCleanup) jsLines.push(jsDeleteNested("out", r.newPath, "  "));
-        pyLines.push(`    # Map renamed field: ${r.newPath} -> ${r.oldPath}`);
-        pyLines.push(`    _set_default_in(out, ${pyList(r.oldPath)}, _get_in(payload, ${pyList(r.newPath)}))`);
-        if (strictCleanup) pyLines.push(`    _del_in(out, ${pyList(r.newPath)})`);
-      }
-
-      for (const rem of diff.removed) {
-        const [arr, rel] = splitArrayScope(rem.path);
-        if (arr) {
-          ensureScope(arr).removed.push({ relPath: rel });
-          continue;
-        }
-        jsLines.push(`  // Restore removed nested field: ${rem.path} (${rem.oldInfo.type})`);
-        jsLines.push(...jsSetNested("out", rem.path, "null", "  "));
-        pyLines.push(`    # Restore removed nested field: ${rem.path} (${rem.oldInfo.type})`);
-        pyLines.push(`    _set_default_in(out, ${pyList(rem.path)}, None)`);
-      }
-
-      for (const tc of diff.typeChanged) {
-        const [arr, rel] = splitArrayScope(tc.path);
-        if (arr) {
-          ensureScope(arr).typeChanged.push({ relPath: rel, targetType: tc.oldInfo.type });
-          continue;
-        }
-        const targetType = tc.oldInfo.type;
-        const rawJs = jsGetSafe("out", tc.path);
-        const leafJs = "out" + tc.path.split(".").filter(Boolean).map(p => `[${JSON.stringify(p)}]`).join("");
-        jsLines.push(`  // Coerce type at ${tc.path}: ${tc.newInfo.type} -> ${targetType}`);
-        jsLines.push(`  if (${rawJs} !== undefined && ${rawJs} !== null) ${leafJs} = ${jsCoerce(rawJs, targetType)};`);
-        const fn = pyCoerceFn(targetType);
-        if (fn) {
-          pyLines.push(`    # Coerce type at ${tc.path}: ${tc.newInfo.type} -> ${targetType}`);
-          pyLines.push(`    _raw = _get_in(out, ${pyList(tc.path)})`);
-          pyLines.push(`    if _raw is not None: _set_in(out, ${pyList(tc.path)}, ${fn}(_raw))`);
-        }
-      }
-
-      for (const a of diff.added) {
-        const [arr, rel] = splitArrayScope(a.path);
-        if (arr) {
-          ensureScope(arr).added.push({ relPath: rel });
-          continue;
-        }
-        if (strictCleanup) {
-          jsLines.push(`  // Remove v2-only field: ${a.path}`);
-          jsLines.push(jsDeleteNested("out", a.path, "  "));
-          pyLines.push(`    # Remove v2-only field: ${a.path}`);
-          pyLines.push(`    _del_in(out, ${pyList(a.path)})`);
-        }
-      }
-
-      for (const arrPath of Object.keys(arrayScopes)) {
-        const ops = arrayScopes[arrPath];
-        const jsArrRef = jsGetSafe("out", arrPath);
-        const jsArrAssign = "out" + arrPath.split(".").filter(Boolean).map(p => `[${JSON.stringify(p)}]`).join("");
-        jsLines.push(`  // Adapt array items in ${arrPath}[]`);
-        jsLines.push(`  if (Array.isArray(${jsArrRef})) {`);
-        jsLines.push(`    ${jsArrAssign} = ${jsArrRef}.map((item) => {`);
-        jsLines.push("      const next = structuredClone(item ?? {});");
-        for (const r of ops.renamed) {
-          jsLines.push(...jsSetNested("next", r.relOld, jsGetSafe("item", r.relNew), "      "));
-          if (strictCleanup) jsLines.push(jsDeleteNested("next", r.relNew, "      "));
-        }
-        for (const rem of ops.removed) {
-          jsLines.push(...jsSetNested("next", rem.relPath, "null", "      "));
-        }
-        for (const tc of ops.typeChanged) {
-          const rawI = jsGetSafe("next", tc.relPath);
-          const leafI = "next" + tc.relPath.split(".").filter(Boolean).map(p => `[${JSON.stringify(p)}]`).join("");
-          jsLines.push(`      if (${rawI} !== undefined && ${rawI} !== null) ${leafI} = ${jsCoerce(rawI, tc.targetType)};`);
-        }
-        if (strictCleanup) {
-          for (const a of ops.added) jsLines.push(jsDeleteNested("next", a.relPath, "      "));
-        }
-        jsLines.push("      return next;", "    });", "  }");
-
-        pyLines.push(`    # Adapt array items in ${arrPath}[]`);
-        pyLines.push(`    _arr = _get_in(out, ${pyList(arrPath)})`);
-        pyLines.push("    if isinstance(_arr, list):");
-        pyLines.push("        _next_items = []");
-        pyLines.push("        for _item in _arr:");
-        pyLines.push("            _row = deepcopy(_item) if isinstance(_item, dict) else _item");
-        pyLines.push("            if isinstance(_row, dict):");
-        for (const r of ops.renamed) {
-          pyLines.push(`                _set_default_in(_row, ${pyList(r.relOld)}, _get_in(_item, ${pyList(r.relNew)}))`);
-          if (strictCleanup) pyLines.push(`                _del_in(_row, ${pyList(r.relNew)})`);
-        }
-        for (const rem of ops.removed) {
-          pyLines.push(`                _set_default_in(_row, ${pyList(rem.relPath)}, None)`);
-        }
-        for (const tc of ops.typeChanged) {
-          const fn = pyCoerceFn(tc.targetType);
-          if (fn) {
-            pyLines.push(`                _iv = _get_in(_row, ${pyList(tc.relPath)})`);
-            pyLines.push(`                if _iv is not None: _set_in(_row, ${pyList(tc.relPath)}, ${fn}(_iv))`);
-          }
-        }
-        if (strictCleanup) {
-          for (const a of ops.added) pyLines.push(`                _del_in(_row, ${pyList(a.relPath)})`);
-        }
-        pyLines.push("            _next_items.append(_row)");
-        pyLines.push(`        _set_in(out, ${pyList(arrPath)}, _next_items)`);
-      }
-
-      jsLines.push("  return out;", "}");
-      pyLines.push("    return out");
       return { js: jsLines.join("\n"), py: pyLines.join("\n") };
     }
 
@@ -660,11 +719,11 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       const md = ["# API Schema Diff Report", ""];
 
       for (const r of diff.renamed) {
-        rows.push(`<tr><td><span class="tag tag-ren">RENAMED</span></td><td><code>${esc(r.oldPath)}</code> &rarr; <code>${esc(r.newPath)}</code></td><td>${esc(r.oldInfo.type)} (${esc(r.oldInfo.value)})</td><td>${esc(r.newInfo.type)} (${esc(r.newInfo.value)})</td></tr>`);
+        rows.push(`<tr><td><span class="tag tag-ren">RENAMED</span></td><td><code>${esc(r.oldPath)}</code> &rarr; <code>${esc(r.newPath)}</code></td><td>${esc(r.oldInfo.type)} (${esc(r.oldInfo.value ?? "null")})</td><td>${esc(r.newInfo.type)} (${esc(r.newInfo.value ?? "null")})</td></tr>`);
         md.push(`- **RENAMED**: \`${r.oldPath}\` -> \`${r.newPath}\` (${r.oldInfo.type})`);
       }
       for (const rem of diff.removed) {
-        rows.push(`<tr><td><span class="tag tag-rem">REMOVED</span></td><td><code>${esc(rem.path)}</code></td><td>${esc(rem.oldInfo.type)} (${esc(rem.oldInfo.value)})</td><td>missing</td></tr>`);
+        rows.push(`<tr><td><span class="tag tag-rem">REMOVED</span></td><td><code>${esc(rem.path)}</code></td><td>${esc(rem.oldInfo.type)} (${esc(rem.oldInfo.value ?? "null")})</td><td>missing</td></tr>`);
         md.push(`- **REMOVED**: \`${rem.path}\` (${rem.oldInfo.type})`);
       }
       for (const tc of diff.typeChanged) {
@@ -672,7 +731,7 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
         md.push(`- **TYPE CHANGE**: \`${tc.path}\` (${tc.oldInfo.type} -> ${tc.newInfo.type})`);
       }
       for (const a of diff.added) {
-        rows.push(`<tr><td><span class="tag tag-add">ADDED</span></td><td><code>${esc(a.path)}</code></td><td>-</td><td>${esc(a.newInfo.type)} (${esc(a.newInfo.value)})</td></tr>`);
+        rows.push(`<tr><td><span class="tag tag-add">ADDED</span></td><td><code>${esc(a.path)}</code></td><td>-</td><td>${esc(a.newInfo.type)} (${esc(a.newInfo.value ?? "null")})</td></tr>`);
         md.push(`- **ADDED**: \`${a.path}\` (${a.newInfo.type})`);
       }
 
@@ -688,9 +747,31 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       lastReportMd = md.join("\n") + "\n";
     }
 
-    function copyCode(id) {
+    function copyCode(id, btn) {
       const txt = document.getElementById(id).textContent;
-      if (navigator.clipboard) navigator.clipboard.writeText(txt);
+      const done = () => {
+        if (!btn) return;
+        const old = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+      } else {
+        fallbackCopy(txt, done);
+      }
+    }
+
+    function fallbackCopy(txt, onDone) {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      document.body.removeChild(ta);
+      if (onDone) onDone();
     }
 
     function downloadReport() {
@@ -700,7 +781,9 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       const a = document.createElement("a");
       a.href = url;
       a.download = "api-diff-report.md";
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
