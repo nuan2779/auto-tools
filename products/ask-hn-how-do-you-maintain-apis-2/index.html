@@ -34,7 +34,7 @@
       margin-bottom: 20px;
     }
     .hero h1 { margin: 0 0 8px; font-size: 26px; }
-    .hero p { margin: 0; color: #cbd5e1; max-width: 760px; }
+    .hero p { margin: 0; color: #cbd5e1; max-width: 780px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
     @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
     .card {
@@ -44,9 +44,11 @@
       padding: 16px;
     }
     label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: #cbd5e1; }
+    .toggle-lbl { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; cursor: pointer; color: #cbd5e1; }
+    .toggle-lbl input { width: auto; }
     textarea {
       width: 100%;
-      min-height: 220px;
+      min-height: 240px;
       background: #0f172a;
       color: #e2e8f0;
       border: 1px solid var(--border);
@@ -89,13 +91,14 @@
     }
     .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
     .stat { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; font-size: 13px; }
+    .note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="hero">
       <h1>API Diff &amp; Adapter Generator</h1>
-      <p>Compare legacy v1 and updated v2 JSON payloads locally in your browser. Spot removed fields, type mismatches, and likely renames (like <code>twitter_username</code> &rarr; <code>x_username</code>), then export clean migration adapters.</p>
+      <p>Compare legacy v1 and updated v2 JSON payloads locally in your browser—including nested objects and <code>items[]</code> arrays. Spot removed fields, type mismatches, and likely renames, then export strict JavaScript &amp; Python migration adapters with type coercion and v2 cleanup.</p>
     </div>
 
     <div class="grid">
@@ -108,7 +111,13 @@
   "limits": {
     "daily_requests": 1000,
     "legacy_quota": 500
-  }
+  },
+  "items": [
+    {
+      "sku": "PRO-CLI",
+      "unit_price": 25
+    }
+  ]
 }</textarea>
       </div>
       <div class="card">
@@ -120,21 +129,28 @@
   "limits": {
     "daily_requests": 1000
   },
-  "rate_tier": "standard"
+  "rate_tier": "standard",
+  "items": [
+    {
+      "sku": "PRO-CLI",
+      "item_price": 25
+    }
+  ]
 }</textarea>
       </div>
     </div>
 
     <div class="toolbar">
       <button class="btn-primary" onclick="runCompare()">Compare Payloads &amp; Generate Adapter</button>
-      <button class="btn-sec" onclick="loadExample()">Load Rename Example</button>
+      <button class="btn-sec" onclick="loadExample()">Load Nested Array Example</button>
       <button class="btn-sec" onclick="downloadReport()">Download Markdown Report</button>
+      <label class="toggle-lbl"><input type="checkbox" id="strictCleanup" checked onchange="runCompare()" /> Strict v1 cleanup (remove v2-only keys)</label>
       <span class="err" id="errorMsg"></span>
     </div>
 
     <div class="card" style="margin-bottom: 16px;">
       <div class="stats" id="statsBar">
-        <div class="stat">Likely Renames: <strong>1</strong></div>
+        <div class="stat">Likely Renames: <strong>2</strong></div>
         <div class="stat">Removed Keys: <strong>1</strong></div>
         <div class="stat">Type Changes: <strong>1</strong></div>
         <div class="stat">Added Keys: <strong>1</strong></div>
@@ -151,12 +167,14 @@
           </thead>
           <tbody id="diffBody">
             <tr><td><span class="tag tag-ren">RENAMED</span></td><td><code>twitter_username</code> &rarr; <code>x_username</code></td><td>string (@dev_builder)</td><td>string (@dev_builder)</td></tr>
+            <tr><td><span class="tag tag-ren">RENAMED</span></td><td><code>items[0].unit_price</code> &rarr; <code>items[0].item_price</code></td><td>number (25)</td><td>number (25)</td></tr>
             <tr><td><span class="tag tag-rem">REMOVED</span></td><td><code>limits.legacy_quota</code></td><td>number (500)</td><td>missing</td></tr>
             <tr><td><span class="tag tag-typ">TYPE</span></td><td><code>id</code></td><td>number</td><td>string</td></tr>
             <tr><td><span class="tag tag-add">ADDED</span></td><td><code>rate_tier</code></td><td>-</td><td>string (standard)</td></tr>
           </tbody>
         </table>
       </div>
+      <p class="note"><strong>Rename detection note:</strong> Rename matching compares keys within the same object or <code>items[]</code> scope that share the same type and either equal sample values or a shared suffix (such as <code>*_username</code> or <code>*_price</code>). If v2 changes both the field name and its sample value without a shared suffix, it is conservatively reported as <code>REMOVED</code> + <code>ADDED</code>.</p>
     </div>
 
     <div class="grid">
@@ -168,10 +186,24 @@
         <pre id="jsOut">export function adaptV2ToV1(payload) {
   const out = structuredClone(payload ?? {});
   // Map renamed field: x_username -&gt; twitter_username
-  if (out.twitter_username === undefined) out.twitter_username = payload?.x_username;
-  // Breaking removal: limits.legacy_quota (number)
-  if (out.legacy_quota === undefined) out.legacy_quota = null;
-  // Verify type change at id: number -&gt; string
+  if (out[&quot;twitter_username&quot;] === undefined) out[&quot;twitter_username&quot;] = payload?.[&quot;x_username&quot;];
+  delete out[&quot;x_username&quot;];
+  // Restore removed nested field: limits.legacy_quota (number)
+  if (!out[&quot;limits&quot;] || typeof out[&quot;limits&quot;] !== &#x27;object&#x27;) out[&quot;limits&quot;] = {};
+  if (out[&quot;limits&quot;][&quot;legacy_quota&quot;] === undefined) out[&quot;limits&quot;][&quot;legacy_quota&quot;] = null;
+  // Coerce type at id: string -&gt; number
+  if (out?.[&quot;id&quot;] !== undefined &amp;&amp; out?.[&quot;id&quot;] !== null) out[&quot;id&quot;] = (Number.isNaN(Number(out?.[&quot;id&quot;])) ? out?.[&quot;id&quot;] : Number(out?.[&quot;id&quot;]));
+  // Remove v2-only field: rate_tier
+  delete out[&quot;rate_tier&quot;];
+  // Adapt array items in items[]
+  if (Array.isArray(out?.[&quot;items&quot;])) {
+    out[&quot;items&quot;] = out?.[&quot;items&quot;].map((item) =&gt; {
+      const next = structuredClone(item ?? {});
+      if (next[&quot;unit_price&quot;] === undefined) next[&quot;unit_price&quot;] = item?.[&quot;item_price&quot;];
+      delete next[&quot;item_price&quot;];
+      return next;
+    });
+  }
   return out;
 }</pre>
       </div>
@@ -182,20 +214,82 @@
         </div>
         <pre id="pyOut">from copy import deepcopy
 
+def _get_in(obj, keys):
+    cur = obj
+    for k in keys:
+        if not isinstance(cur, dict) or k not in cur:
+            return None
+        cur = cur[k]
+    return cur
+
+def _set_default_in(obj, keys, val):
+    cur = obj
+    for k in keys[:-1]:
+        if not isinstance(cur.get(k), dict):
+            cur[k] = {}
+        cur = cur[k]
+    cur.setdefault(keys[-1], val)
+
+def _set_in(obj, keys, val):
+    cur = obj
+    for k in keys[:-1]:
+        if not isinstance(cur.get(k), dict):
+            cur[k] = {}
+        cur = cur[k]
+    cur[keys[-1]] = val
+
+def _del_in(obj, keys):
+    cur = obj
+    for k in keys[:-1]:
+        if not isinstance(cur, dict):
+            return
+        cur = cur.get(k)
+    if isinstance(cur, dict):
+        cur.pop(keys[-1], None)
+
+def _to_number(v):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return v
+    try:
+        return int(v) if str(v).strip().lstrip(&#x27;-&#x27;).isdigit() else float(v)
+    except (TypeError, ValueError):
+        return v
+
+def _to_bool(v):
+    if isinstance(v, str):
+        return v.strip().lower() in {&#x27;1&#x27;, &#x27;true&#x27;, &#x27;yes&#x27;}
+    return bool(v)
+
 def adapt_v2_to_v1(payload: dict) -&gt; dict:
     out = deepcopy(payload or {})
     # Map renamed field: x_username -&gt; twitter_username
-    out.setdefault("twitter_username", (payload.get("x_username") if isinstance(payload, dict) else None))
-    # Breaking removal: limits.legacy_quota (number)
-    out.setdefault("legacy_quota", None)
-    # Verify type change at id: number -&gt; string
+    _set_default_in(out, [&#x27;twitter_username&#x27;], _get_in(payload, [&#x27;x_username&#x27;]))
+    _del_in(out, [&#x27;x_username&#x27;])
+    # Restore removed nested field: limits.legacy_quota (number)
+    _set_default_in(out, [&#x27;limits&#x27;, &#x27;legacy_quota&#x27;], None)
+    # Coerce type at id: string -&gt; number
+    _raw = _get_in(out, [&#x27;id&#x27;])
+    if _raw is not None: _set_in(out, [&#x27;id&#x27;], _to_number(_raw))
+    # Remove v2-only field: rate_tier
+    _del_in(out, [&#x27;rate_tier&#x27;])
+    # Adapt array items in items[]
+    _arr = _get_in(out, [&#x27;items&#x27;])
+    if isinstance(_arr, list):
+        _next_items = []
+        for _item in _arr:
+            _row = deepcopy(_item) if isinstance(_item, dict) else _item
+            if isinstance(_row, dict):
+                _set_default_in(_row, [&#x27;unit_price&#x27;], _get_in(_item, [&#x27;item_price&#x27;]))
+                _del_in(_row, [&#x27;item_price&#x27;])
+            _next_items.append(_row)
+        _set_in(out, [&#x27;items&#x27;], _next_items)
     return out</pre>
       </div>
     </div>
 
     <div class="card" style="margin-top:16px;">
       <div class="stats" style="margin-bottom:8px;">
-        <div class="stat" style="border-color:#065f46;"><strong>Free Web Sandbox:</strong> Compare 1 JSON payload pair in-browser + copy adapter snippet</div>
+        <div class="stat" style="border-color:#065f46;"><strong>Free Web Sandbox:</strong> Compare 1 JSON payload pair in-browser (supports nested objects &amp; <code>items[]</code> arrays)</div>
         <div class="stat" style="border-color:#0284c7;"><strong>Pro CLI &amp; CI Pack ($5):</strong> Batch folder diff CLI (<code>api_diff_cli.py</code>), <code>--fail-on-breaking</code> PR gate, GitHub Actions YAML, unit tests &amp; fixtures</div>
       </div>
     </div>
@@ -235,10 +329,20 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
         const val = obj[key];
         if (val !== null && typeof val === "object" && !Array.isArray(val)) {
           flattenSchema(val, path, out);
+        } else if (Array.isArray(val)) {
+          out[path] = { type: "array", value: "array(" + val.length + ")" };
+          if (val.length > 0 && typeof val[0] === "object" && val[0] !== null) {
+            flattenSchema(val[0], path + "[0]", out);
+          }
         } else {
-          out[path] = { type: kindOf(val), value: Array.isArray(val) ? "array(" + val.length + ")" : val };
+          out[path] = { type: kindOf(val), value: val };
         }
       }
+    }
+
+    function parentContainer(path) {
+      const idx = path.lastIndexOf(".");
+      return idx === -1 ? "" : path.slice(0, idx);
     }
 
     function computeDiff(oldObj, newObj) {
@@ -269,10 +373,12 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       const stillRemoved = [];
       for (const rem of removed) {
         const remLeaf = rem.path.split(".").pop();
+        const remParent = parentContainer(rem.path);
         let bestIdx = -1;
         for (let i = 0; i < added.length; i++) {
           if (usedAdded.has(i)) continue;
           const add = added[i];
+          if (parentContainer(add.path) !== remParent) continue;
           const sameValue = JSON.stringify(rem.oldInfo.value) === JSON.stringify(add.newInfo.value);
           const sameType = rem.oldInfo.type === add.newInfo.type;
           const addLeaf = add.path.split(".").pop();
@@ -299,11 +405,56 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       return { removed: stillRemoved, added: stillAdded, typeChanged, renamed };
     }
 
-    function accessPathJs(rootVar, path) {
-      return rootVar + "?." + path.split(".").map(seg => seg.replace(/\[0\]$/, "?.[0]")).join("?.");
+    function splitArrayScope(path) {
+      const idx = path.indexOf("[0].");
+      if (idx !== -1) return [path.slice(0, idx), path.slice(idx + 4)];
+      return ["", path];
     }
 
-    function buildAdapters(diff) {
+    function jsGetSafe(rootVar, path) {
+      return rootVar + path.split(".").filter(Boolean).map(p => `?.[${JSON.stringify(p)}]`).join("");
+    }
+
+    function jsSetNested(rootVar, path, valExpr, indent) {
+      const parts = path.split(".").filter(Boolean);
+      const lines = [];
+      let cur = rootVar;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const nxt = `${cur}[${JSON.stringify(parts[i])}]`;
+        lines.push(`${indent}if (!${nxt} || typeof ${nxt} !== "object") ${nxt} = {};`);
+        cur = nxt;
+      }
+      const leaf = `${cur}[${JSON.stringify(parts[parts.length - 1])}]`;
+      lines.push(`${indent}if (${leaf} === undefined) ${leaf} = ${valExpr};`);
+      return lines;
+    }
+
+    function jsDeleteNested(rootVar, path, indent) {
+      const parts = path.split(".").filter(Boolean);
+      if (parts.length === 1) return `${indent}delete ${rootVar}[${JSON.stringify(parts[0])}];`;
+      const parent = jsGetSafe(rootVar, parts.slice(0, -1).join("."));
+      return `${indent}if (${parent}) delete ${parent}[${JSON.stringify(parts[parts.length - 1])}];`;
+    }
+
+    function jsCoerce(expr, targetType) {
+      if (targetType === "number") return `(Number.isNaN(Number(${expr})) ? ${expr} : Number(${expr}))`;
+      if (targetType === "string") return `String(${expr})`;
+      if (targetType === "boolean") return `(typeof ${expr} === "string" ? ${expr}.toLowerCase() === "true" : Boolean(${expr}))`;
+      return expr;
+    }
+
+    function pyCoerceFn(targetType) {
+      if (targetType === "number") return "_to_number";
+      if (targetType === "string") return "str";
+      if (targetType === "boolean") return "_to_bool";
+      return "";
+    }
+
+    function pyList(path) {
+      return JSON.stringify(path.split(".").filter(Boolean));
+    }
+
+    function buildAdapters(diff, strictCleanup) {
       const jsLines = [
         "export function adaptV2ToV1(payload) {",
         "  const out = structuredClone(payload ?? {});"
@@ -311,30 +462,173 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
       const pyLines = [
         "from copy import deepcopy",
         "",
+        "def _get_in(obj, keys):",
+        "    cur = obj",
+        "    for k in keys:",
+        "        if not isinstance(cur, dict) or k not in cur:",
+        "            return None",
+        "        cur = cur[k]",
+        "    return cur",
+        "",
+        "def _set_default_in(obj, keys, val):",
+        "    cur = obj",
+        "    for k in keys[:-1]:",
+        "        if not isinstance(cur.get(k), dict):",
+        "            cur[k] = {}",
+        "        cur = cur[k]",
+        "    cur.setdefault(keys[-1], val)",
+        "",
+        "def _set_in(obj, keys, val):",
+        "    cur = obj",
+        "    for k in keys[:-1]:",
+        "        if not isinstance(cur.get(k), dict):",
+        "            cur[k] = {}",
+        "        cur = cur[k]",
+        "    cur[keys[-1]] = val",
+        "",
+        "def _del_in(obj, keys):",
+        "    cur = obj",
+        "    for k in keys[:-1]:",
+        "        if not isinstance(cur, dict):",
+        "            return",
+        "        cur = cur.get(k)",
+        "    if isinstance(cur, dict):",
+        "        cur.pop(keys[-1], None)",
+        "",
+        "def _to_number(v):",
+        "    if isinstance(v, (int, float)) and not isinstance(v, bool):",
+        "        return v",
+        "    try:",
+        "        return int(v) if str(v).strip().lstrip('-').isdigit() else float(v)",
+        "    except (TypeError, ValueError):",
+        "        return v",
+        "",
+        "def _to_bool(v):",
+        "    if isinstance(v, str):",
+        "        return v.strip().lower() in {'1', 'true', 'yes'}",
+        "    return bool(v)",
+        "",
         "def adapt_v2_to_v1(payload: dict) -> dict:",
         "    out = deepcopy(payload or {})"
       ];
 
+      const arrayScopes = {};
+      const ensureScope = (arr) => {
+        if (!arrayScopes[arr]) arrayScopes[arr] = { renamed: [], removed: [], typeChanged: [], added: [] };
+        return arrayScopes[arr];
+      };
+
       for (const r of diff.renamed) {
-        const oldKey = r.oldPath.split(".").pop();
+        const [arrOld, relOld] = splitArrayScope(r.oldPath);
+        const [arrNew, relNew] = splitArrayScope(r.newPath);
+        if (arrOld && arrOld === arrNew) {
+          ensureScope(arrOld).renamed.push({ relOld, relNew });
+          continue;
+        }
         jsLines.push(`  // Map renamed field: ${r.newPath} -> ${r.oldPath}`);
-        jsLines.push(`  if (out.${oldKey} === undefined) out.${oldKey} = ${accessPathJs("payload", r.newPath)};`);
-        const pyGet = r.newPath.split(".").reduce((acc, k) => `(${acc}.get("${k}") if isinstance(${acc}, dict) else None)`, "payload");
+        jsLines.push(...jsSetNested("out", r.oldPath, jsGetSafe("payload", r.newPath), "  "));
+        if (strictCleanup) jsLines.push(jsDeleteNested("out", r.newPath, "  "));
         pyLines.push(`    # Map renamed field: ${r.newPath} -> ${r.oldPath}`);
-        pyLines.push(`    out.setdefault("${oldKey}", ${pyGet})`);
+        pyLines.push(`    _set_default_in(out, ${pyList(r.oldPath)}, _get_in(payload, ${pyList(r.newPath)}))`);
+        if (strictCleanup) pyLines.push(`    _del_in(out, ${pyList(r.newPath)})`);
       }
 
       for (const rem of diff.removed) {
-        const key = rem.path.split(".").pop();
-        jsLines.push(`  // Breaking removal: ${rem.path} (${rem.oldInfo.type})`);
-        jsLines.push(`  if (out.${key} === undefined) out.${key} = null;`);
-        pyLines.push(`    # Breaking removal: ${rem.path} (${rem.oldInfo.type})`);
-        pyLines.push(`    out.setdefault("${key}", None)`);
+        const [arr, rel] = splitArrayScope(rem.path);
+        if (arr) {
+          ensureScope(arr).removed.push({ relPath: rel });
+          continue;
+        }
+        jsLines.push(`  // Restore removed nested field: ${rem.path} (${rem.oldInfo.type})`);
+        jsLines.push(...jsSetNested("out", rem.path, "null", "  "));
+        pyLines.push(`    # Restore removed nested field: ${rem.path} (${rem.oldInfo.type})`);
+        pyLines.push(`    _set_default_in(out, ${pyList(rem.path)}, None)`);
       }
 
       for (const tc of diff.typeChanged) {
-        jsLines.push(`  // Verify type change at ${tc.path}: ${tc.oldInfo.type} -> ${tc.newInfo.type}`);
-        pyLines.push(`    # Verify type change at ${tc.path}: ${tc.oldInfo.type} -> ${tc.newInfo.type}`);
+        const [arr, rel] = splitArrayScope(tc.path);
+        if (arr) {
+          ensureScope(arr).typeChanged.push({ relPath: rel, targetType: tc.oldInfo.type });
+          continue;
+        }
+        const targetType = tc.oldInfo.type;
+        const rawJs = jsGetSafe("out", tc.path);
+        const leafJs = "out" + tc.path.split(".").filter(Boolean).map(p => `[${JSON.stringify(p)}]`).join("");
+        jsLines.push(`  // Coerce type at ${tc.path}: ${tc.newInfo.type} -> ${targetType}`);
+        jsLines.push(`  if (${rawJs} !== undefined && ${rawJs} !== null) ${leafJs} = ${jsCoerce(rawJs, targetType)};`);
+        const fn = pyCoerceFn(targetType);
+        if (fn) {
+          pyLines.push(`    # Coerce type at ${tc.path}: ${tc.newInfo.type} -> ${targetType}`);
+          pyLines.push(`    _raw = _get_in(out, ${pyList(tc.path)})`);
+          pyLines.push(`    if _raw is not None: _set_in(out, ${pyList(tc.path)}, ${fn}(_raw))`);
+        }
+      }
+
+      for (const a of diff.added) {
+        const [arr, rel] = splitArrayScope(a.path);
+        if (arr) {
+          ensureScope(arr).added.push({ relPath: rel });
+          continue;
+        }
+        if (strictCleanup) {
+          jsLines.push(`  // Remove v2-only field: ${a.path}`);
+          jsLines.push(jsDeleteNested("out", a.path, "  "));
+          pyLines.push(`    # Remove v2-only field: ${a.path}`);
+          pyLines.push(`    _del_in(out, ${pyList(a.path)})`);
+        }
+      }
+
+      for (const arrPath of Object.keys(arrayScopes)) {
+        const ops = arrayScopes[arrPath];
+        const jsArrRef = jsGetSafe("out", arrPath);
+        const jsArrAssign = "out" + arrPath.split(".").filter(Boolean).map(p => `[${JSON.stringify(p)}]`).join("");
+        jsLines.push(`  // Adapt array items in ${arrPath}[]`);
+        jsLines.push(`  if (Array.isArray(${jsArrRef})) {`);
+        jsLines.push(`    ${jsArrAssign} = ${jsArrRef}.map((item) => {`);
+        jsLines.push("      const next = structuredClone(item ?? {});");
+        for (const r of ops.renamed) {
+          jsLines.push(...jsSetNested("next", r.relOld, jsGetSafe("item", r.relNew), "      "));
+          if (strictCleanup) jsLines.push(jsDeleteNested("next", r.relNew, "      "));
+        }
+        for (const rem of ops.removed) {
+          jsLines.push(...jsSetNested("next", rem.relPath, "null", "      "));
+        }
+        for (const tc of ops.typeChanged) {
+          const rawI = jsGetSafe("next", tc.relPath);
+          const leafI = "next" + tc.relPath.split(".").filter(Boolean).map(p => `[${JSON.stringify(p)}]`).join("");
+          jsLines.push(`      if (${rawI} !== undefined && ${rawI} !== null) ${leafI} = ${jsCoerce(rawI, tc.targetType)};`);
+        }
+        if (strictCleanup) {
+          for (const a of ops.added) jsLines.push(jsDeleteNested("next", a.relPath, "      "));
+        }
+        jsLines.push("      return next;", "    });", "  }");
+
+        pyLines.push(`    # Adapt array items in ${arrPath}[]`);
+        pyLines.push(`    _arr = _get_in(out, ${pyList(arrPath)})`);
+        pyLines.push("    if isinstance(_arr, list):");
+        pyLines.push("        _next_items = []");
+        pyLines.push("        for _item in _arr:");
+        pyLines.push("            _row = deepcopy(_item) if isinstance(_item, dict) else _item");
+        pyLines.push("            if isinstance(_row, dict):");
+        for (const r of ops.renamed) {
+          pyLines.push(`                _set_default_in(_row, ${pyList(r.relOld)}, _get_in(_item, ${pyList(r.relNew)}))`);
+          if (strictCleanup) pyLines.push(`                _del_in(_row, ${pyList(r.relNew)})`);
+        }
+        for (const rem of ops.removed) {
+          pyLines.push(`                _set_default_in(_row, ${pyList(rem.relPath)}, None)`);
+        }
+        for (const tc of ops.typeChanged) {
+          const fn = pyCoerceFn(tc.targetType);
+          if (fn) {
+            pyLines.push(`                _iv = _get_in(_row, ${pyList(tc.relPath)})`);
+            pyLines.push(`                if _iv is not None: _set_in(_row, ${pyList(tc.relPath)}, ${fn}(_iv))`);
+          }
+        }
+        if (strictCleanup) {
+          for (const a of ops.added) pyLines.push(`                _del_in(_row, ${pyList(a.relPath)})`);
+        }
+        pyLines.push("            _next_items.append(_row)");
+        pyLines.push(`        _set_in(out, ${pyList(arrPath)}, _next_items)`);
       }
 
       jsLines.push("  return out;", "}");
@@ -386,7 +680,9 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
         ? rows.join("")
         : `<tr><td colspan="4" style="color:var(--muted);">No schema differences detected.</td></tr>`;
 
-      const adapters = buildAdapters(diff);
+      const strictCleanupEl = document.getElementById("strictCleanup");
+      const strictCleanup = strictCleanupEl ? strictCleanupEl.checked : true;
+      const adapters = buildAdapters(diff, strictCleanup);
       document.getElementById("jsOut").textContent = adapters.js;
       document.getElementById("pyOut").textContent = adapters.py;
       lastReportMd = md.join("\n") + "\n";
@@ -413,14 +709,16 @@ def adapt_v2_to_v1(payload: dict) -&gt; dict:
         id: 1042,
         twitter_username: "@dev_builder",
         plan: "pro",
-        limits: { daily_requests: 1000, legacy_quota: 500 }
+        limits: { daily_requests: 1000, legacy_quota: 500 },
+        items: [{ sku: "PRO-CLI", unit_price: 25 }]
       }, null, 2);
       document.getElementById("newJson").value = JSON.stringify({
         id: "1042",
         x_username: "@dev_builder",
         plan: "pro",
         limits: { daily_requests: 1000 },
-        rate_tier: "standard"
+        rate_tier: "standard",
+        items: [{ sku: "PRO-CLI", item_price: 25 }]
       }, null, 2);
       runCompare();
     }
