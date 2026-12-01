@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="24 Figma-layered STEM SVG diagrams &amp; seamless patterns + zero-dependency batch CLI, paired with a free browser plotter." />
+  <title>STEM Vector Math Plotter &amp; 24-Asset SVG Diagram Pack — Practical Guide &amp; Tool</title>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+  <article class="wrap">
+    <h1>STEM Vector Math Plotter &amp; 24-Asset SVG Diagram Pack</h1>
+    <p class="lead">24 Figma-layered STEM SVG diagrams &amp; seamless patterns + zero-dependency batch CLI, paired with a free browser plotter.</p>
+    <p>Writing technical documentation, ML engineering blogs, or STEM courseware often hits the same snag: you need crisp, dark-mode-friendly mathematical plots and geometric diagrams, and your options are either screenshotting a desktop window or installing a 300 MB Python plotting stack just to render <code>sin(x)</code> or a normal distribution curve.</p>
+    <h2>Why this problem wastes time</h2>
+    <p>Exporting raster PNGs or default scientific charts creates three recurring bottlenecks for developers and technical writers:</p>
+    <ul><li><strong>Theme mismatch and blurry scaling</strong>: Static PNGs look jagged on high-DPI displays and break in dark-mode documentation sites or blueprint slide decks.</li><li><strong>Uneditable monolithic exports</strong>: Standard chart generators dump thousands of ungrouped paths, making it painful to toggle a grid, highlight an asymptote, or move a tangent callout inside Figma or Illustrator.</li><li><strong>Dependency overhead and broken asymptotes</strong>: Pulling <code>matplotlib</code> and <code>numpy</code> into a docs CI pipeline slows builds, while naive curve samplers connect vertical asymptotes (<code>1/x</code>, <code>tan(x)</code>, <code>1/(x^2-1)</code>) with ugly diagonal spikes across the canvas.</li></ul>
+    <h2>Step-by-step workflow</h2>
+    <p>You can generate lightweight, responsive, Figma-layered SVGs directly from mathematical expressions using a pure-math recursive-descent parser and SVG <code>&lt;clipPath&gt;</code> geometry guards:</p>
+    <ol><li><strong>Parse equations safely without <code>eval</code></strong>: Tokenize and parse arithmetic (<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>^</code> with right-associative precedence tighter than unary <code>-</code> so <code>-x^2 == -(x^2)</code>), implicit multiplication (<code>2x</code>, <code>2sin(x)</code>, <code>(x+1)(x-1)</code>), constants (<code>pi</code>, <code>e</code>, <code>tau</code>), and functions (<code>sin</code>, <code>cos</code>, <code>tan</code>, <code>exp</code>, <code>ln</code>, <code>log10</code>, <code>sqrt</code>, <code>abs</code>, <code>floor</code>, <code>ceil</code>).</li><li><strong>Handle domain gaps and discontinuities cleanly</strong>: Skip <code>NaN</code> or out-of-domain points (such as negative inputs to <code>sqrt(x)</code> or <code>ln(x)</code>) and start a fresh <code>M</code> subpath when the domain resumes. Split subpaths automatically whenever <code>abs(y - prev_y)</code> jumps across a vertical pole like <code>1/(x^2 - 1)</code>.</li><li><strong>Structure output into named Figma <code>&lt;g&gt;</code> layers</strong>: Separate <code>bg-layer</code>, <code>grid-layer</code>, <code>axes-layer</code>, <code>shaded-layer</code>, <code>curve-layer</code> (wrapped in <code>&lt;clipPath&gt;</code>), and <code>annotations-layer</code> inside a responsive <code>viewBox=&quot;0 0 800 520&quot;</code> SVG.</li><li><strong>Render from the command line with zero external dependencies</strong>: run <code>python generate_math_svg.py plot --mode explicit --expr &quot;1/(x^2 - 1)&quot; --xmin -4 --xmax 4 --ymin -4 --ymax 4 --theme dark --accent &quot;#38bdf8&quot; --auto-asymptotes -o rational-plot.svg</code> to generate a clean dark-theme SVG with automatic discontinuity splitting and dashed asymptote lines.</li></ol>
+    <h2>Automating it in seconds</h2>
+    <p>If you want to preview equations interactively in your browser before automating full asset sets, try the live <strong>STEM Vector Math Plotter</strong> in <code>index.html</code>:</p>
+    <ul><li>Switch between <strong>Explicit (<code>y = f(x)</code>)</strong>, <strong>Parametric (<code>(x(t), y(t))</code>)</strong>, and <strong>Polar (<code>r(theta)</code>)</strong> modes.</li><li>Customize <code>xmin</code>/<code>xmax</code>, <code>light</code>/<code>dark</code>/<code>blueprint</code> themes, accent hex color, stroke width, grid visibility, and optional tangent line overlays (<code>Tangent @ x₀</code>).</li><li>Inspect 6 free preview samples (4 annotated STEM diagrams and 2 seamless patterns), copy clean SVG markup with one click, or download a preview <code>.svg</code>.</li></ul>
+    <p>When you are ready to skip drawing diagrams from scratch, the <strong>$7.00 Pro 24-Asset Pack</strong> on Polar.sh includes:</p>
+    <ul><li><strong>16 multi-layer annotated STEM SVG diagrams</strong> (<code>diagrams/*.svg</code>) covering Unit Circle projections, Normal Distribution <code>±1σ/±2σ/±3σ</code> bands, Midpoint Riemann Sums, Taylor Series (<code>sin(x)</code>), Damped Harmonic Oscillator, Fourier Square Wave, ML Activations (Sigmoid/Tanh/ReLU/Softplus), Gradient Descent Contours, Conic Sections, Rational Asymptotes, Lissajous 3:4, Polar Rose &amp; Cardioid, 2D Vector Field Flow, PID Step Response, Cubic Bézier Control Polygon, and Logarithmic Golden Spiral.</li><li><strong>8 seamless tileable <code>&lt;pattern&gt;</code> SVGs</strong> (<code>patterns/*.svg</code>) for Blueprint Grids, Isometric Dots, Polar Radar, Log Graph Paper, Hex Mesh, Trig Waves, Crosshairs, and Chalkboard Dots.</li><li><strong>Offline batch CLI (<code>generate_math_svg.py</code> + <code>presets.json</code>)</strong> so you can regenerate all 24 assets in <code>light</code>, <code>dark</code>, or <code>blueprint</code> themes in one command: <code>python generate_math_svg.py batch --presets presets.json --theme blueprint --out-dir ./blueprint-pack</code>.</li></ul>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-zegrapher-v4-modern-open-source-math-plo-316/">Open Interactive Tool / Demo</a></div>
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>STEM Vector Math Plotter &amp; 24-Asset SVG Diagram Pack</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Instant digital delivery</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_A4dbN9N7CB7wTaoEIxiXl5HMFnS0cgzlGDazO4d5lrB" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+</body>
+</html>
