@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI-Lab Practical Systems Kata &amp; Benchmark Kit</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131a2e;
+      --surface-alt: #19233c;
+      --border: #2a3759;
+      --text: #e6ecf8;
+      --muted: #9aa8c7;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --pass: #22c55e;
+      --fail: #ef4444;
+      --warn: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.75rem;
+      margin-bottom: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      line-height: 1.18;
+      margin: 0 0 0.75rem;
+    }
+    .subtitle {
+      color: var(--muted);
+      max-width: 760px;
+      margin: 0 0 1.25rem;
+      font-size: 1.05rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 0.6rem 1rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent-strong);
+      border-color: var(--accent-strong);
+      color: #06101f;
+    }
+    .btn-primary:hover { background: var(--accent); }
+    section { margin-bottom: 2.5rem; }
+    h2 {
+      font-size: 1.35rem;
+      margin: 0 0 0.75rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--accent);
+      font-weight: 600;
+      background: rgba(19, 26, 46, 0.9);
+    }
+    tr:last-child td { border-bottom: none; }
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 860px) {
+      .sandbox-grid { grid-template-columns: 1fr; }
+    }
+    textarea#kata-editor {
+      width: 100%;
+      min-height: 360px;
+      background: #070b16;
+      color: #dbeafe;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      line-height: 1.45;
+      resize: vertical;
+      tab-size: 2;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin: 0.85rem 0 0;
+    }
+    .status-banner {
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.9rem;
+      margin-bottom: 0.85rem;
+    }
+    .status-pass { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .status-fail { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .test-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .test-item {
+      border: 1px solid var(--border);
+      background: #0d1324;
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.88rem;
+    }
+    .test-item.pass { border-left: 4px solid var(--pass); }
+    .test-item.fail { border-left: 4px solid var(--fail); }
+    .test-name { font-weight: 600; display: block; }
+    .test-detail { color: var(--muted); font-family: var(--mono); font-size: 0.8rem; word-break: break-word; }
+    code {
+      font-family: var(--mono);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 0.12rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Free Web Worker Sandbox + $7.00 Pro Python CLI</span>
+      <h1>AI-Lab Practical Systems Kata &amp; Benchmark Kit</h1>
+      <p class="subtitle">
+        Train on multi-stage systems engineering drills instead of whiteboard puzzles: injected-clock rate limiters,
+        sentinel-safe LRU+TTL caches, DAG wave schedulers, deterministic SHA-256 hash rings, and scaling benchmarks.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#sandbox">Try Kata 01 Free in Browser</a>
+        <a class="btn" href="#pro-comparison">Compare Free Demo vs $7.00 Pro CLI Kit</a>
+      </div>
+    </header>
+
+    <section id="archetypes">
+      <h2>Algorithm Puzzles vs. Practical Systems Katas (6 Interview Archetypes)</h2>
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Interview Archetype</th>
+              <th>Puzzle Format</th>
+              <th>Practical Systems Kata</th>
+              <th>Signal Tested</th>
+              <th>Time-to-Signal</th>
+              <th>Common Failure Traps</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Quota &amp; Rate Control</strong></td>
+              <td>Sliding window max sum</td>
+              <td>Multi-tenant Token Bucket + RPM/TPM reservation</td>
+              <td>Clock injection &amp; atomic multi-bucket state</td>
+              <td>20–30 min</td>
+              <td>Draining tokens on rejected oversized calls; wall-clock skew</td>
+            </tr>
+            <tr>
+              <td><strong>2. Stateful Caching</strong></td>
+              <td>Classic Doubly-Linked-List LRU</td>
+              <td>LRU + TTL + Snapshot/Rollback Cache</td>
+              <td>Miss-vs-<code>None</code> sentinel safety &amp; eviction order</td>
+              <td>25–35 min</td>
+              <td>Treating cached <code>None</code> as miss; <code>O(N)</code> expiry scans</td>
+            </tr>
+            <tr>
+              <td><strong>3. Workflow Orchestration</strong></td>
+              <td>Course Schedule I / II</td>
+              <td>DAG Scheduler with parallel waves &amp; cycle trace</td>
+              <td>Deterministic tie-breaking &amp; cycle path extraction</td>
+              <td>20–30 min</td>
+              <td>Unordered sets causing flaky order; recursion limit on 5k nodes</td>
+            </tr>
+            <tr>
+              <td><strong>4. Telemetry &amp; Schemas</strong></td>
+              <td>String parsing / bracket check</td>
+              <td>Resilient JSONL aggregator &amp; tool schema validator</td>
+              <td>Defensive parsing under corrupt &amp; partial inputs</td>
+              <td>20–25 min</td>
+              <td>Crashing on <code>null</code> latencies; Python <code>isinstance(True, int)</code></td>
+            </tr>
+            <tr>
+              <td><strong>5. Routing &amp; Sharding</strong></td>
+              <td>Trie insert/search</td>
+              <td>Prefix Trie with <code>:param</code> LRU &amp; SHA-256 hash ring</td>
+              <td>Backtracking precedence &amp; deterministic hashing</td>
+              <td>30–40 min</td>
+              <td>Using salted built-in <code>hash()</code>; duplicate physical replicas</td>
+            </tr>
+            <tr>
+              <td><strong>6. Distributed Resilience</strong></td>
+              <td>State transition DP</td>
+              <td>Circuit Breaker, Merkle Diff Sync &amp; Retry Budget</td>
+              <td>Bounded retries, subtree pruning &amp; probe caps</td>
+              <td>30–45 min</td>
+              <td>Half-open probe floods; positional Merkle shift invalidation</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sandbox">
+      <h2>Free Interactive Browser Kata 01 — Multi-Tenant Token Bucket Rate Limiter</h2>
+      <p class="subtitle">
+        Edit <code>TokenBucketLimiter</code> below. Tests execute inside an isolated <strong>Web Worker</strong> with a
+        <code>1500ms</code> execution timeout and a deterministic injected <code>clock()</code> function.
+      </p>
+      <div class="sandbox-grid">
+        <div class="card">
+          <label for="kata-editor" style="display:block; font-weight:600; margin-bottom:0.5rem;">
+            Starter Code (<code>TokenBucketLimiter</code> in JavaScript)
+          </label>
+          <textarea id="kata-editor" spellcheck="false">class TokenBucketLimiter {
+  constructor(capacity, refillRate, clock = () => performance.now() / 1000) {
+    if (capacity <= 0) throw new Error("capacity must be > 0");
+    if (refillRate < 0) throw new Error("refillRate must be >= 0");
+    this.capacity = capacity;
+    this.refillRate = refillRate;
+    this.clock = clock;
+    this.buckets = new Map();
+  }
+
+  available(tenantId) {
+    throw new Error("Implement available(tenantId) using injected this.clock()");
+  }
+
+  consume(tenantId, tokens = 1) {
+    throw new Error("Implement consume(tenantId, tokens) without draining on rejection");
+  }
+}</textarea>
+          <div class="toolbar">
+            <button type="button" class="btn btn-primary" onclick="runKataTests()">Run 6 Tests</button>
+            <button type="button" class="btn" onclick="loadReferenceSolution()">Load Reference Solution</button>
+            <button type="button" class="btn" onclick="resetStarterCode()">Reset Starter</button>
+          </div>
+        </div>
+        <div class="card">
+          <div id="test-summary" class="status-banner">
+            Ready: click <strong>Run 6 Tests</strong> to execute against the isolated Web Worker suite.
+          </div>
+          <ul id="test-results" class="test-list">
+            <li class="test-item"><span class="test-name">1. Burst up to capacity</span><span class="test-detail">Waiting to run</span></li>
+            <li class="test-item"><span class="test-name">2. Deterministic clock refill</span><span class="test-detail">Waiting to run</span></li>
+            <li class="test-item"><span class="test-name">3. consume(n &gt; capacity) no-drain guard</span><span class="test-detail">Waiting to run</span></li>
+            <li class="test-item"><span class="test-name">4. Negative clock skew clamp</span><span class="test-detail">Waiting to run</span></li>
+            <li class="test-item"><span class="test-name">5. Multi-tenant isolation</span><span class="test-detail">Waiting to run</span></li>
+            <li class="test-item"><span class="test-name">6. Fractional token accumulation</span><span class="test-detail">Waiting to run</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="pro-comparison">
+      <h2>Free Browser Sandbox vs. $7.00 Pro 10-Kata CLI Bundle</h2>
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>Free Browser Demo (This Page)</th>
+              <th>$7.00 Pro CLI Kit (Polar.sh <code>.zip</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Included Drills</td>
+              <td>1 single-stage browser drill (<code>01 Token Bucket</code>)</td>
+              <td>All <strong>10 multi-stage systems katas</strong> (30 stages total)</td>
+            </tr>
+            <tr>
+              <td>Runner &amp; Isolation</td>
+              <td>In-browser Web Worker + 1500ms timeout</td>
+              <td><code>kata_runner.py</code> CLI (<code>list</code>, <code>init</code>, <code>test</code>, <code>bench</code>, <code>grade-all</code>) with strict subprocess isolation</td>
+            </tr>
+            <tr>
+              <td>Scaling Benchmarks</td>
+              <td>Functional correctness only</td>
+              <td><code>N=100</code> vs <code>N=5000</code> median latency &amp; scaling ratio checks to catch <code>O(N^2)</code> traps</td>
+            </tr>
+            <tr>
+              <td>Reference Solutions &amp; Traps</td>
+              <td>Kata 01 JS reference toggle</td>
+              <td>Full Python 3.10+ reference solutions + <code>HINTS_AND_TRAPS.md</code> + JSON/Markdown scorecards</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STARTER_CODE = [
+      "class TokenBucketLimiter {",
+      "  constructor(capacity, refillRate, clock = () => performance.now() / 1000) {",
+      "    if (capacity <= 0) throw new Error(\"capacity must be > 0\");",
+      "    if (refillRate < 0) throw new Error(\"refillRate must be >= 0\");",
+      "    this.capacity = capacity;",
+      "    this.refillRate = refillRate;",
+      "    this.clock = clock;",
+      "    this.buckets = new Map();",
+      "  }",
+      "",
+      "  available(tenantId) {",
+      "    throw new Error(\"Implement available(tenantId) using injected this.clock()\");",
+      "  }",
+      "",
+      "  consume(tenantId, tokens = 1) {",
+      "    throw new Error(\"Implement consume(tenantId, tokens) without draining on rejection\");",
+      "  }",
+      "}"
+    ].join("\n");
+
+    const REFERENCE_CODE = [
+      "class TokenBucketLimiter {",
+      "  constructor(capacity, refillRate, clock = () => performance.now() / 1000) {",
+      "    if (capacity <= 0) throw new Error(\"capacity must be > 0\");",
+      "    if (refillRate < 0) throw new Error(\"refillRate must be >= 0\");",
+      "    this.capacity = capacity;",
+      "    this.refillRate = refillRate;",
+      "    this.clock = clock;",
+      "    this.buckets = new Map();",
+      "  }",
+      "",
+      "  _refill(tenantId) {",
+      "    const now = Number(this.clock());",
+      "    let state = this.buckets.get(tenantId);",
+      "    if (!state) {",
+      "      state = { tokens: this.capacity, lastTs: now };",
+      "      this.buckets.set(tenantId, state);",
+      "      return state;",
+      "    }",
+      "    const elapsed = Math.max(0, now - state.lastTs);",
+      "    if (elapsed > 0 && this.refillRate > 0) {",
+      "      state.tokens = Math.min(this.capacity, state.tokens + elapsed * this.refillRate);",
+      "    }",
+      "    if (now > state.lastTs) {",
+      "      state.lastTs = now;",
+      "    }",
+      "    return state;",
+      "  }",
+      "",
+      "  available(tenantId) {",
+      "    return this._refill(tenantId).tokens;",
+      "  }",
+      "",
+      "  consume(tenantId, tokens = 1) {",
+      "    if (!Number.isFinite(tokens) || tokens < 0) throw new Error(\"tokens must be finite and >= 0\");",
+      "    const state = this._refill(tenantId);",
+      "    if (tokens > this.capacity || tokens > state.tokens) {",
+      "      return false;",
+      "    }",
+      "    state.tokens -= tokens;",
+      "    return true;",
+      "  }",
+      "}"
+    ].join("\n");
+
+    function escapeHtml(raw) {
+      return String(raw)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function executeSuiteCore(userCode) {
+      function assertClose(actual, expected, msg) {
+        if (Math.abs(actual - expected) > 1e-6) {
+          throw new Error(msg + " (expected " + expected + ", got " + actual + ")");
+        }
+      }
+      function assertTrue(cond, msg) {
+        if (!cond) throw new Error(msg);
+      }
+
+      const factory = new Function(
+        userCode + "\nreturn (typeof TokenBucketLimiter !== 'undefined') ? TokenBucketLimiter : null;"
+      );
+      const Limiter = factory();
+      if (typeof Limiter !== "function") {
+        throw new Error("Class TokenBucketLimiter was not defined.");
+      }
+
+      const cases = [
+        {
+          name: "1. Burst up to capacity",
+          fn: () => {
+            let now = 100;
+            const b = new Limiter(5, 1, () => now);
+            assertClose(b.available("t1"), 5, "Initial tokens should equal capacity");
+            assertTrue(b.consume("t1", 5) === true, "Burst of 5 should succeed");
+            assertClose(b.available("t1"), 0, "Bucket should be empty after full burst");
+            assertTrue(b.consume("t1", 1) === false, "Empty bucket must reject");
+          }
+        },
+        {
+          name: "2. Deterministic clock refill",
+          fn: () => {
+            let now = 10;
+            const b = new Limiter(10, 2, () => now);
+            assertTrue(b.consume("t1", 8) === true, "Consume 8 failed");
+            now += 1.5;
+            assertClose(b.available("t1"), 5, "Expected 2 + 1.5*2 = 5 tokens");
+            now += 20;
+            assertClose(b.available("t1"), 10, "Refill must clamp at capacity 10");
+          }
+        },
+        {
+          name: "3. consume(n > capacity) no-drain guard",
+          fn: () => {
+            let now = 0;
+            const b = new Limiter(5, 1, () => now);
+            assertTrue(b.consume("t1", 2) === true, "Consume 2 failed");
+            assertTrue(b.consume("t1", 9) === false, "Oversized request must return false");
+            assertClose(b.available("t1"), 3, "Rejected oversized request must not drain tokens");
+          }
+        },
+        {
+          name: "4. Negative clock skew clamp",
+          fn: () => {
+            let now = 50;
+            const b = new Limiter(4, 2, () => now);
+            assertTrue(b.consume("t1", 1) === true, "Consume 1 failed");
+            now -= 10;
+            assertClose(b.available("t1"), 3, "Negative clock jump must clamp delta to 0");
+          }
+        },
+        {
+          name: "5. Multi-tenant isolation",
+          fn: () => {
+            let now = 0;
+            const b = new Limiter(3, 1, () => now);
+            assertTrue(b.consume("alpha", 3) === true, "Alpha consume failed");
+            assertTrue(b.consume("alpha", 1) === false, "Alpha should be exhausted");
+            assertClose(b.available("beta"), 3, "Beta bucket must remain full");
+            assertTrue(b.consume("beta", 2) === true, "Beta consume should succeed");
+          }
+        },
+        {
+          name: "6. Fractional token accumulation",
+          fn: () => {
+            let now = 0;
+            const b = new Limiter(2, 0.5, () => now);
+            assertTrue(b.consume("t1", 2) === true, "Initial drain failed");
+            now += 0.5;
+            assertTrue(b.consume("t1", 0.25) === true, "Fractional consume should succeed");
+            now += 1.0;
+            assertClose(b.available("t1"), 0.5, "Expected 0 + 0.5*1 = 0.5 after 0.25 consume");
+          }
+        }
+      ];
+
+      return cases.map((tc) => {
+        try {
+          tc.fn();
+          return { name: tc.name, passed: true, detail: "Passed" };
+        } catch (err) {
+          return {
+            name: tc.name,
+            passed: false,
+            detail: err && err.message ? err.message : String(err)
+          };
+        }
+      });
+    }
+
+    function buildWorkerSource(userCode) {
+      return (
+        "self.onmessage = function(ev) {\n" +
+        "  const t0 = performance.now();\n" +
+        "  try {\n" +
+        "    const fn = " + executeSuiteCore.toString() + ";\n" +
+        "    const results = fn(ev.data.code);\n" +
+        "    self.postMessage({ ok: true, results, elapsedMs: performance.now() - t0 });\n" +
+        "  } catch (err) {\n" +
+        "    self.postMessage({ ok: false, error: err && err.message ? err.message : String(err) });\n" +
+        "  }\n" +
+        "};"
+      );
+    }
+
+    function renderTestOutput(results, elapsedMs, modeLabel, fatalError) {
+      const summaryEl = document.getElementById("test-summary");
+      const listEl = document.getElementById("test-results");
+      if (!summaryEl || !listEl) return;
+
+      if (fatalError) {
+        summaryEl.className = "status-banner status-fail";
+        summaryEl.textContent = "Execution error (" + modeLabel + "): " + fatalError;
+        listEl.innerHTML = "";
+        return;
+      }
+
+      const passedCount = results.filter((r) => r.passed).length;
+      const allPassed = passedCount === results.length;
+      summaryEl.className = "status-banner " + (allPassed ? "status-pass" : "status-fail");
+      summaryEl.textContent =
+        passedCount + "/" + results.length + " tests passed in " + elapsedMs.toFixed(1) + " ms (" + modeLabel + ")";
+
+      listEl.innerHTML = results
+        .map((r) => {
+          const cls = r.passed ? "test-item pass" : "test-item fail";
+          const prefix = r.passed ? "PASS" : "FAIL";
+          return (
+            '<li class="' + cls + '">' +
+            '<span class="test-name">[' + prefix + "] " + escapeHtml(r.name) + "</span>" +
+            '<span class="test-detail">' + escapeHtml(r.detail) + "</span>" +
+            "</li>"
+          );
+        })
+        .join("");
+    }
+
+    function runKataTests() {
+      const editor = document.getElementById("kata-editor");
+      if (!editor) return;
+      const userCode = editor.value;
+
+      if (typeof Worker !== "function" || typeof Blob !== "function" || typeof URL === "undefined") {
+        runFallbackSync(userCode, "Inline Fallback");
+        return;
+      }
+
+      let worker;
+      let objectUrl;
+      let settled = false;
+      try {
+        const blob = new Blob([buildWorkerSource(userCode)], { type: "application/javascript" });
+        objectUrl = URL.createObjectURL(blob);
+        worker = new Worker(objectUrl);
+      } catch (_err) {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        runFallbackSync(userCode, "Inline Fallback (Worker blocked)");
+        return;
+      }
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        worker.terminate();
+        URL.revokeObjectURL(objectUrl);
+        renderTestOutput([], 1500, "Web Worker", "Execution timed out after 1500ms (check for infinite loops).");
+      }, 1500);
+
+      worker.onmessage = (ev) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        worker.terminate();
+        URL.revokeObjectURL(objectUrl);
+        const data = ev.data || {};
+        if (!data.ok) {
+          renderTestOutput([], 0, "Web Worker", data.error || "Unknown worker error");
+          return;
+        }
+        renderTestOutput(data.results || [], Number(data.elapsedMs || 0), "Isolated Web Worker", null);
+      };
+
+      worker.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        worker.terminate();
+        URL.revokeObjectURL(objectUrl);
+        runFallbackSync(userCode, "Inline Fallback");
+      };
+
+      worker.postMessage({ code: userCode });
+    }
+
+    function runFallbackSync(userCode, label) {
+      const t0 = performance.now();
+      try {
+        const results = executeSuiteCore(userCode);
+        renderTestOutput(results, performance.now() - t0, label, null);
+      } catch (err) {
+        renderTestOutput([], 0, label, err && err.message ? err.message : String(err));
+      }
+    }
+
+    function loadReferenceSolution() {
+      const editor = document.getElementById("kata-editor");
+      if (!editor) return;
+      editor.value = REFERENCE_CODE;
+      runKataTests();
+    }
+
+    const DEFAULT_TEST_NAMES = [
+      "1. Burst up to capacity",
+      "2. Deterministic clock refill",
+      "3. consume(n > capacity) no-drain guard",
+      "4. Negative clock skew clamp",
+      "5. Multi-tenant isolation",
+      "6. Fractional token accumulation"
+    ];
+
+    function resetStarterCode() {
+      const editor = document.getElementById("kata-editor");
+      if (!editor) return;
+      editor.value = STARTER_CODE;
+      const summaryEl = document.getElementById("test-summary");
+      if (summaryEl) {
+        summaryEl.className = "status-banner";
+        summaryEl.textContent = "Starter code restored. Click Run 6 Tests to check your implementation.";
+      }
+      const listEl = document.getElementById("test-results");
+      if (listEl) {
+        listEl.innerHTML = DEFAULT_TEST_NAMES
+          .map((name) =>
+            '<li class="test-item"><span class="test-name">' +
+            escapeHtml(name) +
+            '</span><span class="test-detail">Waiting to run</span></li>'
+          )
+          .join("");
+      }
+    }
+  </script>
+</body>
+</html>
