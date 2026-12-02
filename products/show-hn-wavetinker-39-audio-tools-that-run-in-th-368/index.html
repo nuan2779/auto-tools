@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Client-Side Web Audio DSP Studio &amp; Batch WAV CLI Kit</title>
+  <meta name="description" content="Zero-upload browser WAV analyzer and Web Audio DSP sandbox. Inspect waveforms, check Peak/RMS/DC/clipping metrics, apply biquad EQ/speed/echo/trim, and export WAV locally.">
+  <meta property="og:title" content="Client-Side Web Audio DSP Studio & Batch WAV CLI Kit">
+  <meta property="og:description" content="Zero-upload browser WAV analyzer and DSP sandbox paired with a pure-Python batch WAV CLI and CI Audio QA gate.">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --bg: #0b1020; --surface: #121a2e; --surface-alt: #18233d;
+      --text: #eef2ff; --muted: #94a3b8; --border: #263354; --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .hero { padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+    .badge { display: inline-block; padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--accent); font-size: 0.78rem; font-weight: 700; }
+    h1 { font-size: clamp(1.65rem, 3.6vw, 2.4rem); margin: 0.6rem 0; line-height: 1.15; }
+    .lead { color: var(--muted); max-width: 68ch; margin: 0; }
+    .grid { display: grid; grid-template-columns: 340px 1fr; gap: 1.25rem; margin-top: 1.4rem; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; }
+    .ctrl { margin-bottom: 0.85rem; }
+    .ctrl label { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.28rem; }
+    .ctrl input[type="number"], .ctrl input[type="file"], textarea {
+      width: 100%; background: var(--surface-alt); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.9rem;
+    }
+    .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    button {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.5rem 0.85rem; font-weight: 600; font-size: 0.85rem; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .err { color: #f87171; font-size: 0.84rem; min-height: 1.2rem; margin-top: 0.35rem; }
+    canvas { width: 100%; height: 170px; background: #060913; border: 1px solid var(--border); border-radius: 10px; display: block; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: var(--surface); border-radius: 10px; overflow: hidden; }
+    th, td { padding: 0.68rem 0.85rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { background: var(--surface-alt); }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 145px; margin-top: 0.6rem; }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="badge">100% Client-Side &bull; Zero File Uploads &bull; Pro Batch CLI ($5.00)</span>
+      <h1>Client-Side Web Audio DSP Studio</h1>
+      <p class="lead">Load a local <code>.wav</code> file (up to 50 MB) or synthesize a test tone offline, inspect Peak/RMS/DC/clipping metrics, chain biquad EQ, speed, echo, and trim in the browser, and export a clean WAV. Need folder automation or CI audio QA gates? Get the $5.00 pure-Python <code>wav_batch.py</code> Pro kit on Polar.sh.</p>
+    </header>
+
+    <section class="grid" aria-label="Browser Audio Sandbox">
+      <aside class="panel">
+        <div class="ctrl">
+          <label for="wavFileInput">Local WAV Input (max 50 MB)</label>
+          <input id="wavFileInput" type="file" accept=".wav,audio/wav" onchange="handleFilePick(this)">
+        </div>
+        <div class="btn-row" style="margin-bottom:0.9rem;">
+          <button type="button" class="primary" onclick="loadExampleAudio()">Load Example</button>
+          <button type="button" onclick="playProcessed()">Play Preview</button>
+          <button type="button" onclick="stopPlayback()">Stop</button>
+          <button type="button" onclick="exportProcessedWav()">Export WAV</button>
+        </div>
+        <div id="statusError" class="err" role="alert"></div>
+
+        <div class="ctrl">
+          <label for="gainRange">Gain (dB) <span id="gainVal">0.0 dB</span></label>
+          <input id="gainRange" type="range" min="-18" max="12" step="0.5" value="0" style="width:100%;" oninput="updateParamLabels()">
+        </div>
+        <div class="ctrl">
+          <label for="speedRange">Speed / Pitch <span id="speedVal">1.00x</span></label>
+          <input id="speedRange" type="range" min="0.5" max="2.0" step="0.05" value="1" style="width:100%;" oninput="updateParamLabels()">
+        </div>
+        <div class="ctrl">
+          <label for="hpRange">High-Pass Cutoff <span id="hpVal">80 Hz</span></label>
+          <input id="hpRange" type="range" min="20" max="600" step="10" value="80" style="width:100%;" oninput="updateParamLabels()">
+        </div>
+        <div class="ctrl">
+          <label for="lpRange">Low-Pass Cutoff <span id="lpVal">12000 Hz</span></label>
+          <input id="lpRange" type="range" min="1000" max="18000" step="250" value="12000" style="width:100%;" oninput="updateParamLabels()">
+        </div>
+        <div class="ctrl">
+          <label for="echoDelay">Echo Delay (ms) / Mix</label>
+          <div style="display:flex;gap:0.5rem;">
+            <input id="echoDelay" type="number" min="0" max="800" step="10" value="140" aria-label="Echo delay ms">
+            <input id="echoMix" type="number" min="0" max="0.7" step="0.05" value="0.15" aria-label="Echo mix">
+          </div>
+        </div>
+        <div class="ctrl">
+          <label>Trim Window (seconds)</label>
+          <div style="display:flex;gap:0.5rem;">
+            <input id="trimStart" type="number" min="0" step="0.05" value="0" aria-label="Trim start seconds">
+            <input id="trimEnd" type="number" min="0.05" step="0.05" value="1.5" aria-label="Trim end seconds">
+          </div>
+        </div>
+      </aside>
+
+      <div>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+            <strong>Waveform Preview (Input Buffer)</strong>
+            <span id="fileSummary" style="font-size:0.84rem;color:var(--muted);">Sample: example_chord.wav (44100 Hz, 16-bit mono, 1.500s)</span>
+          </div>
+          <canvas id="waveCanvas" width="720" height="170" aria-label="Audio waveform visualization"></canvas>
+        </div>
+
+        <table aria-label="Measured Audio QA Metrics">
+          <thead><tr><th>Metric</th><th>Value</th><th>QA Threshold Note</th></tr></thead>
+          <tbody id="metricsBody">
+            <tr><td>Sample Rate / Channels</td><td>44100 Hz / 1 ch (16-bit)</td><td>PCM / IEEE Float / Extensible</td></tr>
+            <tr><td>Duration</td><td>1.500 s</td><td>Trim window enforced &gt; 0.01 s</td></tr>
+            <tr><td>Peak / RMS Level</td><td>-3.10 dBFS / -11.42 dBFS</td><td>Silence floor -120.0 dBFS</td></tr>
+            <tr><td>DC Offset / Clipped Samples</td><td>0.00000 / 0</td><td>CI QA gate warns &gt; 0.005 DC or &gt; 0 clips</td></tr>
+          </tbody>
+        </table>
+
+        <div class="panel" style="margin-top:1rem;">
+          <strong>Sample Single-File Audit JSON (Browser Preview Output)</strong>
+          <textarea id="qaReportBox" readonly aria-label="Sample JSON audio QA metrics">{
+  "file": "example_chord.wav",
+  "sample_rate": 44100,
+  "channels": 1,
+  "bit_depth": 16,
+  "duration_sec": 1.5,
+  "peak_dbfs": -3.1,
+  "rms_dbfs": -11.42,
+  "dc_offset": 0.0,
+  "clipped_samples": 0,
+  "qa_pass": true
+}</textarea>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:2rem;" aria-label="Free Sandbox vs Pro CLI Comparison">
+      <h2>Free Browser Sandbox vs. $5.00 Pro Batch CLI Kit</h2>
+      <table>
+        <thead><tr><th>Capability</th><th>Free Browser Sandbox</th><th>$5.00 Pro CLI Kit (Polar.sh)</th></tr></thead>
+        <tbody>
+          <tr><td>Zero-upload single WAV DSP &amp; export</td><td>Included (up to 50 MB)</td><td>Unlimited file sizes offline</td></tr>
+          <tr><td>Recursive folder batch processing</td><td>Single file only</td><td>Included (<code>wav_batch.py process</code> + <code>--dry-run</code> diffs)</td></tr>
+          <tr><td>CI Audio QA Gate with exit code 2</td><td>Visual inspection only</td><td>Included (<code>--fail-on-clip</code>, <code>--max-dc</code>, <code>--min-rms</code>, CSV/JSON)</td></tr>
+          <tr><td>Curated DSP Preset Chains + Unit Tests</td><td>Manual sliders only</td><td>Included (6 chains in <code>dsp_presets.json</code> + <code>test_wav_batch.py</code>)</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const MAX_BROWSER_BYTES = 50 * 1024 * 1024;
+    const SILENCE_DBFS = -120.0;
+    let currentWav = null;
+    let activeCtx = null;
+    let activeSource = null;
+
+    function finiteOr(val, fallback) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function clampNum(val, min, max, fallback) {
+      const n = finiteOr(val, fallback);
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function linToDbfs(v) {
+      if (v <= 1e-6) return SILENCE_DBFS;
+      return Number(Math.max(SILENCE_DBFS, 20 * Math.log10(v)).toFixed(2));
+    }
+
+    function parseWavBuffer(arrayBuffer) {
+      if (!arrayBuffer || arrayBuffer.byteLength < 12) {
+        throw new Error("File is too small to be a valid RIFF/WAVE file.");
+      }
+      const view = new DataView(arrayBuffer);
+      const bytes = new Uint8Array(arrayBuffer);
+      const ascii = function (start, len) {
+        let s = "";
+        for (let i = 0; i < len; i++) s += String.fromCharCode(bytes[start + i]);
+        return s;
+      };
+      if (ascii(0, 4) !== "RIFF" || ascii(8, 4) !== "WAVE") {
+        throw new Error("Invalid header: expected RIFF/WAVE.");
+      }
+
+      let fmtTag = null;
+      let channels = 0;
+      let sampleRate = 0;
+      let bitsPerSample = 0;
+      let dataOffset = -1;
+      let dataSize = 0;
+
+      let pos = 12;
+      const total = bytes.length;
+      while (pos + 8 <= total) {
+        const ckId = ascii(pos, 4);
+        const ckSize = view.getUint32(pos + 4, true);
+        const bodyStart = pos + 8;
+        const bodyEnd = bodyStart + ckSize;
+        if (bodyEnd > total) {
+          throw new Error("Truncated RIFF chunk: " + ckId);
+        }
+        if (ckId === "fmt ") {
+          if (ckSize < 16) throw new Error("Invalid fmt chunk (<16 bytes).");
+          fmtTag = view.getUint16(bodyStart, true);
+          channels = view.getUint16(bodyStart + 2, true);
+          sampleRate = view.getUint32(bodyStart + 4, true);
+          bitsPerSample = view.getUint16(bodyStart + 14, true);
+          if (fmtTag === 0xfffe) {
+            if (ckSize < 40) throw new Error("Truncated WAVE_FORMAT_EXTENSIBLE fmt chunk.");
+            fmtTag = view.getUint16(bodyStart + 24, true);
+          }
+        } else if (ckId === "data") {
+          dataOffset = bodyStart;
+          dataSize = ckSize;
+          break;
+        }
+        pos = bodyEnd + (ckSize & 1);
+      }
+
+      if (fmtTag === null || dataOffset < 0) throw new Error("Missing fmt or data chunk.");
+      if (channels <= 0 || sampleRate <= 0 || bitsPerSample <= 0) throw new Error("Invalid stream metadata.");
+      if (fmtTag !== 1 && fmtTag !== 3) throw new Error("Unsupported WAVE format tag: " + fmtTag);
+
+      const bytesPerSample = Math.floor(bitsPerSample / 8);
+      const frameBytes = channels * bytesPerSample;
+      if (frameBytes <= 0) throw new Error("Invalid bit depth: " + bitsPerSample);
+      const numFrames = Math.floor(dataSize / frameBytes);
+      const chData = Array.from({ length: channels }, function () { return new Float32Array(numFrames); });
+
+      for (let i = 0; i < numFrames; i++) {
+        for (let c = 0; c < channels; c++) {
+          const off = dataOffset + i * frameBytes + c * bytesPerSample;
+          let sample = 0;
+          if (fmtTag === 1) {
+            if (bitsPerSample === 8) {
+              sample = (bytes[off] - 128) / 128;
+            } else if (bitsPerSample === 16) {
+              sample = view.getInt16(off, true) / 32768;
+            } else if (bitsPerSample === 24) {
+              const raw = bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16);
+              const signed = (raw & 0x800000) ? (raw - 0x1000000) : raw;
+              sample = signed / 8388608;
+            } else if (bitsPerSample === 32) {
+              sample = view.getInt32(off, true) / 2147483648;
+            } else {
+              throw new Error("Unsupported PCM bit depth: " + bitsPerSample);
+            }
+          } else {
+            if (bitsPerSample === 32) {
+              sample = view.getFloat32(off, true);
+            } else if (bitsPerSample === 64) {
+              sample = view.getFloat64(off, true);
+            } else {
+              throw new Error("Unsupported IEEE float bit depth: " + bitsPerSample);
+            }
+          }
+          chData[c][i] = Number.isFinite(sample) ? sample : 0;
+        }
+      }
+      return { sampleRate, channels, bitDepth: bitsPerSample, chData };
+    }
+
+    function analyzeSamples(fileName, parsed) {
+      const channels = parsed.channels;
+      const numFrames = channels > 0 ? parsed.chData[0].length : 0;
+      if (numFrames === 0 || channels === 0) {
+        return {
+          file: fileName, sample_rate: parsed.sampleRate, channels, bit_depth: parsed.bitDepth,
+          duration_sec: 0, peak_dbfs: SILENCE_DBFS, rms_dbfs: SILENCE_DBFS, dc_offset: 0,
+          clipped_samples: 0, qa_pass: true
+        };
+      }
+      let peak = 0;
+      let sq = 0;
+      let sum = 0;
+      let clipped = 0;
+      const totalSamples = numFrames * channels;
+      for (let c = 0; c < channels; c++) {
+        const arr = parsed.chData[c];
+        for (let i = 0; i < arr.length; i++) {
+          const s = arr[i];
+          const a = Math.abs(s);
+          if (a > peak) peak = a;
+          if (a >= 0.999) clipped += 1;
+          sq += s * s;
+          sum += s;
+        }
+      }
+      const rms = Math.sqrt(sq / totalSamples);
+      const dc = Number((sum / totalSamples).toFixed(6));
+      return {
+        file: fileName,
+        sample_rate: parsed.sampleRate,
+        channels,
+        bit_depth: parsed.bitDepth,
+        duration_sec: Number((numFrames / parsed.sampleRate).toFixed(3)),
+        peak_dbfs: linToDbfs(peak),
+        rms_dbfs: linToDbfs(rms),
+        dc_offset: dc,
+        clipped_samples: clipped,
+        qa_pass: clipped === 0 && Math.abs(dc) <= 0.005
+      };
+    }
+
+    function encodeWav16(chData, sampleRate) {
+      const channels = chData.length;
+      const numFrames = channels > 0 ? chData[0].length : 0;
+      const dataBytes = numFrames * channels * 2;
+      const buf = new ArrayBuffer(44 + dataBytes);
+      const v = new DataView(buf);
+      const writeStr = function (off, str) {
+        for (let i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      v.setUint32(4, 36 + dataBytes, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true);
+      v.setUint16(22, channels, true);
+      v.setUint32(24, sampleRate, true);
+      v.setUint32(28, sampleRate * channels * 2, true);
+      v.setUint16(32, channels * 2, true);
+      v.setUint16(34, 16, true);
+      writeStr(36, "data");
+      v.setUint32(40, dataBytes, true);
+      let off = 44;
+      for (let i = 0; i < numFrames; i++) {
+        for (let c = 0; c < channels; c++) {
+          const s = clampNum(chData[c][i], -1, 1, 0);
+          const int16 = Math.max(-32768, Math.min(32767, Math.round(s * 32767)));
+          v.setInt16(off, int16, true);
+          off += 2;
+        }
+      }
+      return buf;
+    }
+
+    function computeTrimWindow(durationSec, rawStart, rawEnd) {
+      if (durationSec <= 0.01) return { start: 0, end: Math.max(0.01, durationSec) };
+      const start = clampNum(rawStart, 0, Math.max(0, durationSec - 0.01), 0);
+      const end = clampNum(rawEnd, start + 0.01, durationSec, durationSec);
+      return { start, end };
+    }
+
+    function synthesizeExampleWav() {
+      const sr = 44100;
+      const dur = 1.5;
+      const n = Math.floor(sr * dur);
+      const mono = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const env = Math.min(1, t / 0.03) * Math.min(1, (dur - t) / 0.06);
+        const pulse = 0.65 + 0.35 * Math.sin(2 * Math.PI * 3.0 * t);
+        mono[i] = env * pulse * (0.42 * Math.sin(2 * Math.PI * 220 * t) + 0.22 * Math.sin(2 * Math.PI * 440 * t) + 0.12 * Math.sin(2 * Math.PI * 660 * t));
+      }
+      return { name: "example_chord.wav", parsed: { sampleRate: sr, channels: 1, bitDepth: 16, chData: [mono] } };
+    }
+
+    function drawWaveform(chData) {
+      const canvas = document.getElementById("waveCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = "#060913";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+      if (!chData || !chData.length || !chData[0].length) return;
+      const samples = chData[0];
+      const step = Math.max(1, Math.floor(samples.length / w));
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const idx = x * step;
+        let min = 1;
+        let max = -1;
+        for (let j = 0; j < step && idx + j < samples.length; j++) {
+          const s = samples[idx + j];
+          if (s < min) min = s;
+          if (s > max) max = s;
+        }
+        const y1 = ((1 - max) * 0.5) * (h - 10) + 5;
+        const y2 = ((1 - min) * 0.5) * (h - 10) + 5;
+        ctx.moveTo(x, y1);
+        ctx.lineTo(x, y2);
+      }
+      ctx.stroke();
+    }
+
+    function updateMetricsUI(name, parsed) {
+      const metrics = analyzeSamples(name, parsed);
+      document.getElementById("fileSummary").textContent =
+        `Sample: ${name} (${parsed.sampleRate} Hz, ${parsed.bitDepth}-bit ${parsed.channels}ch, ${metrics.duration_sec.toFixed(3)}s)`;
+      document.getElementById("metricsBody").innerHTML = `
+        <tr><td>Sample Rate / Channels</td><td>${parsed.sampleRate} Hz / ${parsed.channels} ch (${parsed.bitDepth}-bit)</td><td>PCM / IEEE Float / Extensible</td></tr>
+        <tr><td>Duration</td><td>${metrics.duration_sec.toFixed(3)} s</td><td>Trim window enforced &gt; 0.01 s</td></tr>
+        <tr><td>Peak / RMS Level</td><td>${metrics.peak_dbfs} dBFS / ${metrics.rms_dbfs} dBFS</td><td>Silence floor -120.0 dBFS</td></tr>
+        <tr><td>DC Offset / Clipped Samples</td><td>${metrics.dc_offset} / ${metrics.clipped_samples}</td><td>${metrics.qa_pass ? "QA Clean" : "Check DC or Clipping"}</td></tr>
+      `;
+      document.getElementById("qaReportBox").value = JSON.stringify(metrics, null, 2);
+      document.getElementById("trimStart").value = "0";
+      document.getElementById("trimEnd").value = String(metrics.duration_sec.toFixed(2));
+      drawWaveform(parsed.chData);
+    }
+
+    function loadExampleAudio() {
+      document.getElementById("statusError").textContent = "";
+      currentWav = synthesizeExampleWav();
+      updateMetricsUI(currentWav.name, currentWav.parsed);
+    }
+
+    function handleFilePick(inputEl) {
+      const err = document.getElementById("statusError");
+      err.textContent = "";
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      if (file.size > MAX_BROWSER_BYTES) {
+        err.textContent = "File exceeds 50 MB browser limit. Use wav_batch.py from the Pro CLI kit for large files.";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const parsed = parseWavBuffer(reader.result);
+          currentWav = { name: file.name, parsed };
+          updateMetricsUI(file.name, parsed);
+        } catch (ex) {
+          err.textContent = ex.message || "Failed to parse WAV file.";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function updateParamLabels() {
+      document.getElementById("gainVal").textContent = Number(document.getElementById("gainRange").value).toFixed(1) + " dB";
+      document.getElementById("speedVal").textContent = Number(document.getElementById("speedRange").value).toFixed(2) + "x";
+      document.getElementById("hpVal").textContent = document.getElementById("hpRange").value + " Hz";
+      document.getElementById("lpVal").textContent = document.getElementById("lpRange").value + " Hz";
+    }
+
+    async function renderProcessedBuffer() {
+      if (!currentWav) loadExampleAudio();
+      const parsed = currentWav.parsed;
+      const numFrames = parsed.chData[0] ? parsed.chData[0].length : 0;
+      if (numFrames === 0) throw new Error("Cannot process an empty 0-frame WAV.");
+
+      const duration = numFrames / parsed.sampleRate;
+      const win = computeTrimWindow(duration, document.getElementById("trimStart").value, document.getElementById("trimEnd").value);
+      const gainDb = clampNum(document.getElementById("gainRange").value, -24, 18, 0);
+      const speed = clampNum(document.getElementById("speedRange").value, 0.5, 2.0, 1.0);
+      const hpHz = clampNum(document.getElementById("hpRange").value, 20, 2000, 80);
+      const lpHz = clampNum(document.getElementById("lpRange").value, 400, 20000, 12000);
+      const echoMs = clampNum(document.getElementById("echoDelay").value, 0, 800, 0);
+      const echoMix = clampNum(document.getElementById("echoMix").value, 0, 0.7, 0);
+      const echoTail = echoMix > 0 && echoMs > 0 ? Math.min(1.5, (echoMs / 1000) * 3) : 0;
+
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OfflineCtx) throw new Error("OfflineAudioContext is not supported in this browser.");
+
+      let targetSr = clampNum(parsed.sampleRate, 8000, 96000, 44100);
+      const outLen = Math.max(1, Math.ceil(((win.end - win.start) / speed + echoTail) * targetSr));
+      let offline;
+      try {
+        offline = new OfflineCtx(parsed.channels, outLen, targetSr);
+      } catch (_e) {
+        targetSr = 44100;
+        offline = new OfflineCtx(parsed.channels, Math.max(1, Math.ceil(((win.end - win.start) / speed + echoTail) * targetSr)), targetSr);
+      }
+
+      const srcBuf = offline.createBuffer(parsed.channels, numFrames, parsed.sampleRate);
+      for (let c = 0; c < parsed.channels; c++) srcBuf.copyToChannel(parsed.chData[c], c);
+
+      const src = offline.createBufferSource();
+      src.buffer = srcBuf;
+      src.playbackRate.value = speed;
+
+      const hp = offline.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = hpHz;
+
+      const lp = offline.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = lpHz;
+
+      const gain = offline.createGain();
+      gain.gain.value = Math.pow(10, gainDb / 20);
+
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(gain);
+
+      if (echoMix > 0 && echoMs > 0) {
+        const delay = offline.createDelay(1.0);
+        delay.delayTime.value = echoMs / 1000;
+        const wet = offline.createGain();
+        wet.gain.value = echoMix;
+        gain.connect(delay);
+        delay.connect(wet);
+        wet.connect(offline.destination);
+      }
+      gain.connect(offline.destination);
+      src.start(0, win.start, win.end - win.start);
+      return await offline.startRendering();
+    }
+
+    async function playProcessed() {
+      const err = document.getElementById("statusError");
+      err.textContent = "";
+      try {
+        stopPlayback();
+        const rendered = await renderProcessedBuffer();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        activeCtx = new AudioCtx();
+        const src = activeCtx.createBufferSource();
+        src.buffer = rendered;
+        src.connect(activeCtx.destination);
+        src.start();
+        activeSource = src;
+      } catch (ex) {
+        err.textContent = ex.message || "Audio playback failed.";
+      }
+    }
+
+    function stopPlayback() {
+      if (activeSource) {
+        try { activeSource.stop(); } catch (_e) {}
+        activeSource = null;
+      }
+      if (activeCtx) {
+        try { activeCtx.close(); } catch (_e) {}
+        activeCtx = null;
+      }
+    }
+
+    async function exportProcessedWav() {
+      const err = document.getElementById("statusError");
+      err.textContent = "";
+      try {
+        const rendered = await renderProcessedBuffer();
+        const channels = [];
+        for (let c = 0; c < rendered.numberOfChannels; c++) channels.push(rendered.getChannelData(c));
+        const wavBuf = encodeWav16(channels, rendered.sampleRate);
+        const blob = new Blob([wavBuf], { type: "audio/wav" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "processed-" + (currentWav ? currentWav.name : "output.wav");
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      } catch (ex) {
+        err.textContent = ex.message || "WAV export failed.";
+      }
+    }
+
+    if (typeof module !== "undefined" && module.exports) {
+      module.exports = { parseWavBuffer, analyzeSamples, encodeWav16, computeTrimWindow, clampNum, linToDbfs };
+    } else {
+      loadExampleAudio();
+      updateParamLabels();
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Client-Side Web Audio DSP Studio &amp; Batch WAV CLI Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_P2rAWshH5ke30h5zdXRiqYjkZRCWmD0btLNpD2sPCKr" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+</body>
+</html>
