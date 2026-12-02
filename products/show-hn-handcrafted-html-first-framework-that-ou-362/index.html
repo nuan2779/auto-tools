@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zero-Build HTML-First UI Template Pack (8 Pages + CLI)</title>
+  <meta name="description" content="Interactive browser preview and theme token customizer for an 8-page zero-build HTML5 SaaS template pack with Python WCAG/SEO scaffolder CLI.">
+  <meta property="og:title" content="Zero-Build HTML-First UI Template Pack (8 Pages + CLI)">
+  <meta property="og:description" content="Preview responsive HTML-first SaaS templates, test WCAG accent contrast, and export starter CSS tokens with zero build tools.">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --bg: #0b1020; --surface: #121a2e; --surface-alt: #18233d;
+      --text: #eef2ff; --muted: #94a3b8; --border: #263354; --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .hero { padding: 1.25rem 0 1.5rem; border-bottom: 1px solid var(--border); }
+    .badge { display: inline-block; padding: 0.25rem 0.7rem; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--accent); font-size: 0.78rem; font-weight: 700; }
+    h1 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); margin: 0.6rem 0; line-height: 1.15; }
+    .lead { color: var(--muted); max-width: 68ch; margin: 0; }
+    .workbench { display: grid; grid-template-columns: 320px 1fr; gap: 1.25rem; margin-top: 1.5rem; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; }
+    .ctrl { margin-bottom: 0.9rem; }
+    .ctrl label { display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .ctrl input[type="text"], .ctrl select, textarea {
+      width: 100%; background: var(--surface-alt); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.9rem;
+    }
+    .btn-row { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    button {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.48rem 0.8rem; font-weight: 600; font-size: 0.84rem; cursor: pointer;
+    }
+    button.active, button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .error-msg { color: #f87171; font-size: 0.82rem; min-height: 1.1rem; margin-top: 0.25rem; }
+    .contrast-pill { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.78rem; font-weight: 700; background: #14532d; color: #bbf7d0; }
+    .frame-stage { background: #060913; border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem; display: flex; justify-content: center; overflow-x: auto; }
+    iframe { border: 1px solid var(--border); border-radius: 8px; height: 470px; width: 100%; background: #0b1020; transition: width 0.2s ease; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: var(--surface); border-radius: 10px; overflow: hidden; }
+    th, td { padding: 0.75rem 0.9rem; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    th { background: var(--surface-alt); }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 150px; margin-top: 0.65rem; }
+    @media (max-width: 900px) { .workbench { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="badge">Free Interactive Browser Preview &bull; Pro 8-Page Kit ($5.00)</span>
+      <h1>Zero-Build HTML-First UI Template Pack</h1>
+      <p class="lead">Preview responsive SaaS templates right in your browser, validate WCAG 2.1 accent contrast live, and export semantic CSS tokens without npm or a bundler. Upgrade to the $5.00 Pro pack on Polar.sh for all 8 complete pages plus the Python multi-page scaffolder &amp; link/SEO auditor CLI.</p>
+    </header>
+
+    <section class="workbench" aria-label="Interactive Template Customizer">
+      <aside class="panel">
+        <div class="ctrl">
+          <label>Sample Page Preview</label>
+          <div class="btn-row" id="tplButtons">
+            <button type="button" class="active" data-tpl="hero" onclick="selectTemplate('hero')">SaaS Hero</button>
+            <button type="button" data-tpl="pricing" onclick="selectTemplate('pricing')">Pricing Toggle</button>
+            <button type="button" data-tpl="changelog" onclick="selectTemplate('changelog')">Changelog</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <label>Viewport Width</label>
+          <div class="btn-row" id="vpButtons">
+            <button type="button" class="active" data-vp="100%" onclick="setViewport('100%')">Desktop</button>
+            <button type="button" data-vp="768px" onclick="setViewport('768px')">Tablet 768px</button>
+            <button type="button" data-vp="375px" onclick="setViewport('375px')">Mobile 375px</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <label for="brandInput">Brand Name</label>
+          <input id="brandInput" type="text" value="Northstar Cloud" oninput="renderPreview()">
+        </div>
+        <div class="ctrl">
+          <label for="accentHex">Accent Hex <span id="contrastBadge" class="contrast-pill">8.33:1 AA</span></label>
+          <div style="display:flex;gap:0.5rem;">
+            <input id="accentPicker" type="color" value="#38bdf8" style="width:48px;height:38px;padding:2px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;" oninput="syncAccentFromPicker()">
+            <input id="accentHex" type="text" value="#38bdf8" oninput="renderPreview()">
+          </div>
+          <div id="accentError" class="error-msg" role="alert"></div>
+        </div>
+        <div class="ctrl">
+          <label for="radiusRange">Border Radius <span id="radiusVal">12px</span></label>
+          <input id="radiusRange" type="range" min="0" max="24" step="1" value="12" style="width:100%;" oninput="renderPreview()">
+        </div>
+        <div class="ctrl">
+          <label for="scaleRange">Font Scale <span id="scaleVal">1.00x</span></label>
+          <input id="scaleRange" type="range" min="0.85" max="1.25" step="0.05" value="1" style="width:100%;" oninput="renderPreview()">
+        </div>
+        <div class="ctrl">
+          <label for="themeSelect">Surface Mode</label>
+          <select id="themeSelect" onchange="renderPreview()">
+            <option value="dark" selected>Dark Mode</option>
+            <option value="light">Light Mode</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="primary" onclick="loadExamplePreset()">Load Example</button>
+          <button type="button" onclick="copySnippet()">Copy Starter Snippet</button>
+        </div>
+        <div id="copyNote" style="font-size:0.8rem;color:var(--muted);margin-top:0.45rem;"></div>
+      </aside>
+
+      <div>
+        <div class="frame-stage">
+          <iframe id="previewFrame" title="Live HTML-First Template Preview" sandbox="allow-scripts" srcdoc="<!doctype html><html lang='en'><head><meta charset='utf-8'><style>body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:#eef2ff;padding:2rem;text-align:center;} .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:#18233d;color:#38bdf8;font-size:12px;font-weight:700;} .btn{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:9px;background:#38bdf8;color:#0f172a;font-weight:700;text-decoration:none;}</style></head><body><span class='badge'>Zero-Build HTML5</span><h1>Northstar Cloud</h1><p style='color:#94a3b8;max-width:46ch;margin:0 auto;'>Deploy edge-ready web apps without bundler bloat. Semantic HTML5 and CSS custom properties with WCAG-checked accent contrast.</p><a class='btn' href='#'>Launch Workspace</a>
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Zero-Build HTML-First UI Template Pack (8 Pages + CLI)</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_LMyBxGq5Wq6Lp2mEHCXaqJs0RAaumRMcmfl0H1f4MGS" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+</body></html>"></iframe>
+        </div>
+        <div class="panel" style="margin-top:1rem;">
+          <strong>Starter Token &amp; Hero Snippet (Free Preview)</strong>
+          <textarea id="snippetOutput" readonly aria-label="Generated starter HTML and CSS tokens snippet">:root {
+  --bg: #0b1020;
+  --surface: #121a2e;
+  --text: #eef2ff;
+  --accent: #38bdf8;
+  --accent-fg: #0f172a;
+  --radius: 12px;
+  --font-scale: 1;
+}
+&lt;section class="hero-card"&gt;
+  &lt;span class="badge"&gt;Zero-Build HTML5&lt;/span&gt;
+  &lt;h1&gt;Northstar Cloud&lt;/h1&gt;
+  &lt;a class="btn-primary" href="#start"&gt;Launch Workspace&lt;/a&gt;
+&lt;/section&gt;</textarea>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:2.25rem;" aria-label="Included 8 Pro Templates">
+      <h2>All 8 Templates Included in the $5.00 Pro Bundle</h2>
+      <div class="gallery">
+        <article class="card"><h3>01. SaaS Landing</h3><p>Hero, metrics strip, capability grid, and native &lt;details&gt; FAQ (<code>01-saas-landing.html</code>).</p></article>
+        <article class="card"><h3>02. Pricing Matrix</h3><p>Monthly/annual billing toggle and feature comparison table (<code>02-pricing-matrix.html</code>).</p></article>
+        <article class="card"><h3>03. Changelog Timeline</h3><p>Filterable release tags for Feature, Performance, and Security (<code>03-changelog-timeline.html</code>).</p></article>
+        <article class="card"><h3>04. Docs Portal</h3><p>Sticky table of contents and copy-ready code blocks (<code>04-docs-portal.html</code>).</p></article>
+        <article class="card"><h3>05. Metrics Dashboard</h3><p>KPI cards, inline SVG sparklines, and sortable telemetry table (<code>05-metrics-dashboard.html</code>).</p></article>
+        <article class="card"><h3>06. Waitlist Launch</h3><p>Accessible email validation and 3-phase release roadmap (<code>06-waitlist-launch.html</code>).</p></article>
+        <article class="card"><h3>07. Checkout Card</h3><p>Subscription tier selector and promo discount calculator (<code>07-checkout-card.html</code>).</p></article>
+        <article class="card"><h3>08. Status Monitor</h3><p>20-day uptime indicator bars and incident history timeline (<code>08-status-monitor.html</code>).</p></article>
+      </div>
+    </section>
+
+    <section style="margin-top:2rem;" aria-label="Free Preview vs Pro Pack Comparison">
+      <h2>Free Browser Preview vs. $5.00 Pro CLI + Pack</h2>
+      <table>
+        <thead><tr><th>Feature</th><th>Free Web Preview</th><th>$5.00 Pro Pack (Polar.sh)</th></tr></thead>
+        <tbody>
+          <tr><td>Interactive 3-page preview &amp; WCAG checker</td><td>Included</td><td>Included</td></tr>
+          <tr><td>All 8 standalone accessible HTML5 pages + <code>tokens.css</code></td><td>Preview cards only</td><td>Full source files</td></tr>
+          <tr><td><code>scaffold.py --template all</code> multi-page generator</td><td>Not included</td><td>Included (links nav, sitemap.xml, robots.txt, JSON-LD)</td></tr>
+          <tr><td><code>scaffold.py --check</code> broken-link &amp; contrast audit</td><td>Not included</td><td>Included + <code>test_templates.py</code> suite</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const state = { tpl: "hero", vp: "100%" };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizeHex(raw) {
+      const val = String(raw || "").trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) return val.toLowerCase();
+      if (/^#[0-9a-fA-F]{3}$/.test(val)) {
+        return ("#" + val[1] + val[1] + val[2] + val[2] + val[3] + val[3]).toLowerCase();
+      }
+      return null;
+    }
+
+    function srgbToLin(c) {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    }
+
+    function luminance(hex) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return 0.2126 * srgbToLin(r) + 0.7152 * srgbToLin(g) + 0.0722 * srgbToLin(b);
+    }
+
+    function pickAccentFg(accentHex) {
+      const lAcc = luminance(accentHex);
+      const lDark = luminance("#0f172a");
+      const lLight = luminance("#ffffff");
+      const rDark = (Math.max(lAcc, lDark) + 0.05) / (Math.min(lAcc, lDark) + 0.05);
+      const rLight = (Math.max(lAcc, lLight) + 0.05) / (Math.min(lAcc, lLight) + 0.05);
+      if (rDark >= rLight) return { fg: "#0f172a", ratio: Number(rDark.toFixed(2)) };
+      return { fg: "#ffffff", ratio: Number(rLight.toFixed(2)) };
+    }
+
+    function pickAccentText(accentHex, surfaceHex) {
+      const lSurf = luminance(surfaceHex);
+      const lAcc = luminance(accentHex);
+      const ratio = (Math.max(lAcc, lSurf) + 0.05) / (Math.min(lAcc, lSurf) + 0.05);
+      if (ratio >= 4.5) return accentHex;
+      const r = parseInt(accentHex.slice(1, 3), 16);
+      const g = parseInt(accentHex.slice(3, 5), 16);
+      const b = parseInt(accentHex.slice(5, 7), 16);
+      const tgt = surfaceHex === "#ffffff" ? [0, 0, 0] : [255, 255, 255];
+      for (let i = 1; i <= 20; i++) {
+        const t = i / 20;
+        const nr = Math.round(r + (tgt[0] - r) * t).toString(16).padStart(2, "0");
+        const ng = Math.round(g + (tgt[1] - g) * t).toString(16).padStart(2, "0");
+        const nb = Math.round(b + (tgt[2] - b) * t).toString(16).padStart(2, "0");
+        const cand = "#" + nr + ng + nb;
+        const lCand = luminance(cand);
+        if ((Math.max(lCand, lSurf) + 0.05) / (Math.min(lCand, lSurf) + 0.05) >= 4.5) return cand;
+      }
+      return surfaceHex === "#ffffff" ? "#0f172a" : "#eef2ff";
+    }
+
+    function clampNum(v, min, max, fallback) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function buildPreviewDoc(opts) {
+      const brand = escapeHtml(opts.brand || "Northstar Cloud");
+      const accent = normalizeHex(opts.accent) || "#38bdf8";
+      const fgInfo = pickAccentFg(accent);
+      const radius = clampNum(opts.radius, 0, 24, 12);
+      const scale = clampNum(opts.scale, 0.85, 1.25, 1);
+      const isLight = opts.theme === "light";
+      const bg = isLight ? "#f8fafc" : "#0b1020";
+      const surface = isLight ? "#ffffff" : "#121a2e";
+      const accentText = pickAccentText(accent, surface);
+      const text = isLight ? "#0f172a" : "#eef2ff";
+      const muted = isLight ? "#475569" : "#94a3b8";
+      const border = isLight ? "#cbd5e1" : "#263354";
+
+      let bodyHtml = "";
+      if (opts.tpl === "pricing") {
+        bodyHtml = `
+          <div style="text-align:center;margin-bottom:18px;">
+            <span class="badge">Billing Toggle Preview</span>
+            <h1 style="margin:8px 0;">${brand} Pricing</h1>
+            <button type="button" class="btn" id="togBtn" onclick="togglePlan()">Switch to Annual (-20%)</button>
+          </div>
+          <div class="grid">
+            <div class="card"><h3>Starter</h3><div class="price" data-m="$0" data-a="$0">$0</div><p class="muted">Static sites &amp; tests</p></div>
+            <div class="card" style="border-color:${accent};"><h3>Pro Builder</h3><div class="price" data-m="$29" data-a="$23">$29</div><p class="muted">Production workloads</p></div>
+            <div class="card"><h3>Scale</h3><div class="price" data-m="$99" data-a="$79">$99</div><p class="muted">Dedicated SLAs</p></div>
+          </div>
+          <script>let annual=false;function togglePlan(){annual=!annual;document.getElementById('togBtn').textContent=annual?'Switch to Monthly':'Switch to Annual (-20%)';document.querySelectorAll('.price').forEach(el=>{el.textContent=el.getAttribute(annual?'data-a':'data-m');});}<\/script>
+        `;
+      } else if (opts.tpl === "changelog") {
+        bodyHtml = `
+          <span class="badge">Release Feed</span>
+          <h1>${brand} Changelog</h1>
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <button type="button" class="btn" onclick="flt('all')">All</button>
+            <button type="button" class="btn-sec" onclick="flt('feature')">Feature</button>
+            <button type="button" class="btn-sec" onclick="flt('security')">Security</button>
+          </div>
+          <div class="card rel" data-t="feature"><strong>v2.8.0 &bull; Feature</strong><p class="muted">Zero-downtime blue/green edge routing across 28 POPs.</p></div>
+          <div class="card rel" data-t="security" style="margin-top:10px;"><strong>v2.7.1 &bull; Security</strong><p class="muted">Dual active HMAC webhook signing keys during rotation.</p></div>
+          <script>function flt(t){document.querySelectorAll('.rel').forEach(el=>{el.style.display=(t==='all'||el.getAttribute('data-t')===t)?'block':'none';});}<\/script>
+        `;
+      } else {
+        bodyHtml = `
+          <div style="text-align:center;padding:24px 0;">
+            <span class="badge">Zero-Build HTML5</span>
+            <h1 style="font-size:2rem;margin:12px 0;">${brand}</h1>
+            <p class="muted" style="max-width:46ch;margin:0 auto 18px;">Deploy edge-ready web apps without bundler bloat. Semantic HTML5 and CSS custom properties with WCAG-checked accent contrast.</p>
+            <a class="btn" href="#start" onclick="return false;">Launch Workspace</a>
+          </div>
+          <div class="grid">
+            <div class="card"><strong>14 ms</strong><div class="muted">Median Edge TTFB</div></div>
+            <div class="card"><strong>0 KB</strong><div class="muted">Required JS Runtime</div></div>
+            <div class="card"><strong>${fgInfo.ratio}:1</strong><div class="muted">Button Contrast</div></div>
+          </div>
+        `;
+      }
+
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{font-size:${(16 * scale).toFixed(2)}px;}body{margin:0;padding:20px;font-family:system-ui,sans-serif;background:${bg};color:${text};line-height:1.5;}.muted{color:${muted};font-size:0.92rem;}.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:${surface};border:1px solid ${border};color:${accentText};font-size:0.75rem;font-weight:700;}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;}.card{background:${surface};border:1px solid ${border};border-radius:${radius}px;padding:14px;}.btn{display:inline-block;padding:9px 16px;border-radius:${Math.round(radius * 0.75)}px;background:${accent};color:${fgInfo.fg};font-weight:700;text-decoration:none;border:0;cursor:pointer;}.btn-sec{display:inline-block;padding:9px 14px;border-radius:${Math.round(radius * 0.75)}px;background:${surface};color:${text};border:1px solid ${border};font-weight:600;cursor:pointer;}.price{font-size:1.7rem;font-weight:800;margin:6px 0;}</style></head><body>${bodyHtml}</body></html>`;
+    }
+
+    function selectTemplate(tpl) {
+      state.tpl = tpl;
+      document.querySelectorAll("#tplButtons button").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-tpl") === tpl);
+      });
+      renderPreview();
+    }
+
+    function setViewport(vp) {
+      state.vp = vp;
+      document.querySelectorAll("#vpButtons button").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-vp") === vp);
+      });
+      document.getElementById("previewFrame").style.width = vp;
+    }
+
+    function syncAccentFromPicker() {
+      document.getElementById("accentHex").value = document.getElementById("accentPicker").value;
+      renderPreview();
+    }
+
+    function loadExamplePreset() {
+      document.getElementById("brandInput").value = "Beacon Telemetry";
+      document.getElementById("accentHex").value = "#facc15";
+      document.getElementById("accentPicker").value = "#facc15";
+      document.getElementById("radiusRange").value = "16";
+      document.getElementById("scaleRange").value = "1.05";
+      document.getElementById("themeSelect").value = "dark";
+      selectTemplate("pricing");
+      setViewport("768px");
+    }
+
+    function renderPreview() {
+      const brand = document.getElementById("brandInput").value;
+      const rawHex = document.getElementById("accentHex").value;
+      const errEl = document.getElementById("accentError");
+      const norm = normalizeHex(rawHex);
+      if (!norm) {
+        errEl.textContent = "Invalid hex color. Use #RGB or #RRGGBB (e.g. #38bdf8).";
+        return;
+      }
+      errEl.textContent = "";
+      document.getElementById("accentPicker").value = norm;
+      const radius = clampNum(document.getElementById("radiusRange").value, 0, 24, 12);
+      const scale = clampNum(document.getElementById("scaleRange").value, 0.85, 1.25, 1);
+      const theme = document.getElementById("themeSelect").value === "light" ? "light" : "dark";
+      document.getElementById("radiusVal").textContent = radius + "px";
+      document.getElementById("scaleVal").textContent = scale.toFixed(2) + "x";
+
+      const fgInfo = pickAccentFg(norm);
+      const badge = document.getElementById("contrastBadge");
+      badge.textContent = fgInfo.ratio + ":1 " + (fgInfo.ratio >= 4.5 ? "AA" : "LOW");
+      badge.style.background = fgInfo.ratio >= 4.5 ? "#14532d" : "#7f1d1d";
+
+      document.getElementById("previewFrame").srcdoc = buildPreviewDoc({
+        tpl: state.tpl, brand: brand, accent: norm, radius: radius, scale: scale, theme: theme
+      });
+
+      const bg = theme === "light" ? "#f8fafc" : "#0b1020";
+      const surface = theme === "light" ? "#ffffff" : "#121a2e";
+      const text = theme === "light" ? "#0f172a" : "#eef2ff";
+      document.getElementById("snippetOutput").value =
+        `:root {\n  --bg: ${bg};\n  --surface: ${surface};\n  --text: ${text};\n  --accent: ${norm};\n  --accent-fg: ${fgInfo.fg};\n  --radius: ${radius}px;\n  --font-scale: ${scale};\n}\n<section class="hero-card">\n  <span class="badge">Zero-Build HTML5</span>\n  <h1>${escapeHtml(brand || "Northstar Cloud")}</h1>\n  <a class="btn-primary" href="#start">Launch Workspace</a>\n</section>`;
+    }
+
+    function copySnippet() {
+      const box = document.getElementById("snippetOutput");
+      const note = document.getElementById("copyNote");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(box.value).then(function () {
+          note.textContent = "Starter CSS + HTML snippet copied.";
+        }).catch(function () {
+          box.select();
+          note.textContent = "Select and copy the snippet from the box.";
+        });
+      } else {
+        box.select();
+        note.textContent = "Select and copy the snippet from the box.";
+      }
+    }
+
+    if (typeof module !== "undefined" && module.exports) {
+      module.exports = { normalizeHex, pickAccentFg, clampNum, escapeHtml, buildPreviewDoc };
+    } else {
+      renderPreview();
+    }
+  </script>
+</body>
+</html>
