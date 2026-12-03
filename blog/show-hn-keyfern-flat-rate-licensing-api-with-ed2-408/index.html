@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Practical guide to offline-verifiable signed license leases using asymmetric ECDSA/Ed25519 keys, canonical UTF-8 JSON, and a free Python + Node starter kit." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/" />
+  <meta property="og:title" content="Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit" />
+  <meta property="og:description" content="Practical guide to offline-verifiable signed license leases using asymmetric ECDSA/Ed25519 keys, canonical UTF-8 JSON, and a free Python + Node starter kit." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/" />
+  <title>Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Offline Signed License Leases: ECDSA Guide \u0026 Verifier Kit", "description": "Practical guide to offline-verifiable signed license leases using asymmetric ECDSA/Ed25519 keys, canonical UTF-8 JSON, and a free Python + Node starter kit.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+  <article class="wrap">
+    <h1>Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit</h1>
+    <p class="lead">Practical guide to offline-verifiable signed license leases using asymmetric ECDSA/Ed25519 keys, canonical UTF-8 JSON, and a free Python + Node starter kit.</p>
+    <h2>Why this problem wastes time</h2>
+    <p>Indie desktop apps, CLI tools, and developer plugins frequently break offline or in air-gapped CI networks when license checks rely on synchronous cloud API calls. Worse, rolling a homegrown license check often introduces subtle bugs: shipping a symmetric <code>HMAC-SHA256</code> secret inside the client binary (allowing anyone to forge keys), ignoring UTF-8 canonical JSON key ordering across JS/Python runtimes, or letting clock skew lock out paying customers.</p>
+    <h2>Step-by-step workflow</h2>
+    <ol><li><strong>Separate asymmetric offline clients from symmetric backend tokens</strong>: Ship only an <strong>asymmetric public key</strong> (<code>ECDSA P-256 / ES256</code> or <code>Ed25519</code>) inside distributed desktop/CLI binaries so users can verify offline leases without ever seeing the signing key. Reserve symmetric <code>HMAC-SHA256</code> strictly for trusted backend workers or CI runners.</li><li><strong>Canonicalize JSON deterministically across languages</strong>: Sort nested object keys recursively while keeping raw UTF-8 strings unescaped (<code>ensure_ascii=False</code> in Python, recursive key sorting + <code>TextEncoder</code> in JS), and reject <code>NaN</code>/<code>Infinity</code> plus boolean values in integer fields like <code>seat_limit</code>.</li><li><strong>Validate strict UTC timestamps with a clock-skew window</strong>: Require explicit <code>Z</code> / <code>+00:00</code> offsets (or integer epochs), enforce <code>expires_at &gt; issued_at</code>, and allow a bounded skew buffer (e.g., <code>60s</code>) before rejecting expired leases.</li></ol>
+    <h2>Automating it in seconds</h2>
+    <p>Use the live <strong>Offline Signed License Lease Sandbox</strong> to generate an ephemeral <code>DEMO ONLY</code> ECDSA P-256 keypair in-browser, serialize canonical UTF-8 payloads (including non-ASCII customer names), sign a base64url <code>&lt;payload&gt;.&lt;sig&gt;</code> lease token, and test tamper/expiry detection immediately. You can also download the free <code>$0.00</code> starter kit (<code>lease_verifier.py</code>, <code>sample_lease.json</code>, <code>test_lease_verifier.py</code>, and a copy-paste Node.js <code>Ed25519</code> snippet) via Gumroad or GitHub.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit</strong><div style="font-size:13px;color:#94a3b8;">Free / Pay What You Want ($0+) — Downloadable bundle included</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://huuluan.gumroad.com/l/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Get Bundle (.zip)</a></div></div><!-- autoagent-pay-banner:end -->
+</body>
+</html>
