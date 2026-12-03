@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="32 multi-tone CSS-variable parameterized SVGs (24 icons + 8 patterns) paired with a zero-dependency Python XSS sanitizer &amp; sprite compiler CLI." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/unlocking-svg-styling-control-with-css-linked-pa-352/" />
+  <meta property="og:title" content="CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI)" />
+  <meta property="og:description" content="32 multi-tone CSS-variable parameterized SVGs (24 icons + 8 patterns) paired with a zero-dependency Python XSS sanitizer &amp; sprite compiler CLI." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/unlocking-svg-styling-control-with-css-linked-pa-352/" />
+  <title>CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI) — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "CSS-Linked SVG Icon \u0026 Multi-Tone Sprite Pack (32 SVGs + CLI)", "description": "32 multi-tone CSS-variable parameterized SVGs (24 icons + 8 patterns) paired with a zero-dependency Python XSS sanitizer \u0026 sprite compiler CLI.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/unlocking-svg-styling-control-with-css-linked-pa-352/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+  <article class="wrap">
+    <h1>CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI)</h1>
+    <p class="lead">32 multi-tone CSS-variable parameterized SVGs (24 icons + 8 patterns) paired with a zero-dependency Python XSS sanitizer &amp; sprite compiler CLI.</p>
+    <h2>Why static SVG icon packs waste time across themes</h2>
+    <p>Most open-source SVG packs ship monochrome <code>currentColor</code> outlines. The moment your design system needs multi-tone icons, dark/light surfaces, or accent badges, teams end up duplicating SVG files, writing fragile regex replacements, or pulling in heavy Node/SVGO build chains just to merge icons into a <code>&lt;symbol&gt;</code> sprite without <code>&lt;linearGradient&gt;</code> ID collisions.</p>
+    <h2>Step-by-step workflow: CSS-linked SVG tokens without breaking <code>&lt;img&gt;</code></h2>
+    <ol><li><strong>Bind layers to CSS custom properties with safe fallbacks</strong>: Replace static fills and strokes with <code>var(--svg-primary, #e2e8f0)</code>, <code>var(--svg-accent, #38bdf8)</code>, <code>var(--svg-surface, #1e293b)</code>, and <code>stroke-width=&quot;var(--svg-stroke, 1.75)&quot;</code>.</li><li><strong>Know the browser isolation boundary</strong>: Inline <code>&lt;svg&gt;</code> elements and in-document <code>&lt;svg&gt;&lt;use href=&quot;#icon-id&quot;&gt;</code> inherit CSS variables from <code>:root</code> or <code>[data-theme=&quot;...&quot;]</code>. External <code>&lt;img src=&quot;icon.svg&quot;&gt;</code> files do not inherit parent CSS custom properties and fall back to their embedded hex defaults.</li><li><strong>Namespace <code>&lt;defs&gt;</code> IDs when compiling sprites</strong>: If two icons both define <code>&lt;linearGradient id=&quot;grad&quot;&gt;</code>, concatenating them into one <code>sprite.svg</code> causes silent rendering bugs unless every internal <code>id</code> and <code>url(#...)</code> reference is prefixed per symbol.</li></ol>
+    <h2>Automating it in seconds</h2>
+    <p>Open the live <strong>CSS-Linked SVG Studio</strong> to test 8 sample multi-tone icons and 2 seamless <code>&lt;pattern&gt;</code> tiles against 4 instant color themes (<code>Midnight</code>, <code>Daylight</code>, <code>Cyber</code>, <code>Ember</code>) and copy ready-to-use CSS tokens. When you want the full asset pack and build automation, the <code>$5.00</code> Pro pack on Polar.sh includes all 24 multi-tone icons, 8 seamless SVG patterns, <code>tokens.css</code>, and <code>svg_kit_cli.py</code> (<code>audit</code>, <code>tokenize</code>, and <code>compile</code> subcommands generating sanitized <code>sprite.svg</code> + TypeScript <code>icons.d.ts</code>).</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/unlocking-svg-styling-control-with-css-linked-pa-352/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI)</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_GrbwfEHtdf3x6uM0GAUqzbGT3ZOkUcZ0EcEcg19ySSR" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+</body>
+</html>

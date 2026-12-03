@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSS-Linked SVG Icon &amp; Multi-Tone Sprite Studio</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --svg-primary: #e2e8f0;
+      --svg-accent: #38bdf8;
+      --svg-surface: #1e293b;
+      --svg-stroke: 1.75;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; line-height: 1.55; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 26px 18px 60px; }
+    .hero { background: linear-gradient(135deg, #0f172a, #172554); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 18px; }
+    .hero h1 { margin: 0 0 8px; font-size: 27px; }
+    .hero p { margin: 0; color: #cbd5e1; max-width: 820px; }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #0f172a; border: 1px solid #334155; color: #7dd3fc; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+    label.ctrl { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    input[type="color"] { width: 100%; height: 38px; border: 1px solid var(--border); border-radius: 8px; background: #0f172a; padding: 2px; cursor: pointer; }
+    input[type="range"] { width: 100%; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    button { border: 1px solid var(--border); background: #1e293b; color: var(--text); border-radius: 9px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    button.primary { background: #10b981; color: #052e16; border-color: #10b981; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+    .tile { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; transition: border-color 0.15s; }
+    .tile:hover, .tile.active { border-color: #38bdf8; }
+    .tile svg { width: 44px; height: 44px; }
+    .tile span { font-size: 12.5px; color: #cbd5e1; font-weight: 600; text-align: center; }
+    .patterns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+    .pat-card { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .pat-card svg { width: 100%; height: 120px; border-radius: 8px; display: block; }
+    pre { background: #020617; border: 1px solid var(--border); border-radius: 10px; padding: 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; color: #e2e8f0; margin: 10px 0 0; }
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .note { font-size: 13px; color: #cbd5e1; background: #0f172a; border-left: 3px solid #38bdf8; padding: 10px 14px; border-radius: 8px; margin-top: 12px; }
+    .status { font-size: 12.5px; color: #34d399; font-weight: 700; margin-left: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>CSS-Linked SVG Icon &amp; Multi-Tone Sprite Studio</h1>
+      <p>Theme multi-tone SVG icons and geometric <code>&lt;pattern&gt;</code> backgrounds directly from CSS custom properties (<code>--svg-primary</code>, <code>--svg-accent</code>, <code>--svg-surface</code>, <code>--svg-stroke</code>). Test 8 sample icons and 2 patterns live below, or get all 32 SVGs + universal Python sprite compiler CLI in the Pro pack.</p>
+      <div class="badge-row">
+        <span class="badge">Free Studio: 8 Sample Icons + 2 Patterns</span>
+        <span class="badge">Pro Pack ($5.00): 24 Icons + 8 Patterns + tokens.css + svg_kit_cli.py</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="controls">
+        <label class="ctrl">--svg-primary<input type="color" id="cPrimary" value="#e2e8f0" oninput="applyTokens()" /></label>
+        <label class="ctrl">--svg-accent<input type="color" id="cAccent" value="#38bdf8" oninput="applyTokens()" /></label>
+        <label class="ctrl">--svg-surface<input type="color" id="cSurface" value="#1e293b" oninput="applyTokens()" /></label>
+        <label class="ctrl">--svg-stroke (<span id="strokeVal">1.75</span>)<input type="range" id="cStroke" min="1.2" max="2.6" step="0.05" value="1.75" oninput="applyTokens()" /></label>
+      </div>
+      <div class="toolbar">
+        <button onclick="setTheme('midnight')">Midnight</button>
+        <button onclick="setTheme('daylight')">Daylight</button>
+        <button onclick="setTheme('cyber')">Cyber Mint</button>
+        <button onclick="setTheme('ember')">Ember</button>
+        <button class="primary" onclick="copySelectedSvg()">Copy Selected SVG</button>
+        <button onclick="copyCssTokens()">Copy CSS Tokens</button>
+        <span id="copyStatus" class="status"></span>
+      </div>
+      <div class="note">
+        <strong>CSS Inheritance Scope:</strong> Inline <code>&lt;svg&gt;</code> and in-document <code>&lt;svg&gt;&lt;use href="#id"&gt;</code> inherit <code>--svg-*</code> tokens live. External <code>&lt;img src="icon.svg"&gt;</code> isolates CSS scope (falling back to embedded hex defaults), and external <code>&lt;use href="sprite.svg#id"&gt;</code> requires HTTP/HTTPS rather than <code>file://</code>.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin:0 0 6px;font-size:18px;">Sample Multi-Tone Icons (8 / 24 in Pro Pack)</h2>
+      <div class="gallery" id="iconGallery">
+        <div class="tile active" data-name="01-shield-check" onclick="selectTile(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L4.5 5.5v6.2c0 4.9 3.2 8.9 7.5 10.3 4.3-1.4 7.5-5.4 7.5-10.3V5.5L12 2.5z" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)" stroke-linejoin="round"/>
+            <path d="M8.8 12.3l2.2 2.2 4.4-4.6" stroke="var(--svg-accent, #38bdf8)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>shield-check</span>
+        </div>
+        <div class="tile" data-name="02-terminal-code" onclick="selectTile(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="4" width="19" height="16" rx="3" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <path d="M6.8 9.2l3.4 2.8-3.4 2.8" stroke="var(--svg-accent, #38bdf8)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="12.2" y1="14.8" x2="17" y2="14.8" stroke="var(--svg-accent, #38bdf8)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round"/>
+          </svg>
+          <span>terminal-code</span>
+        </div>
+        <div class="tile" data-name="03-layers-stack" onclick="selectTile(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+            <polygon points="12 3 21 7.8 12 12.6 3 7.8 12 3" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)" stroke-linejoin="round"/>
+            <path d="M3 12.2l9 4.8 9-4.8" stroke="var(--svg-accent, #38bdf8)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 16.5l9 4.5 9-4.5" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>layers-stack</span>
+        </div>
+        <div class="tile" data-name="04-cpu-chip" onclick="selectTile(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+            <rect x="6" y="6" width="12" height="12" rx="2.5" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="var(--svg-accent, #38bdf8)"/>
+            <path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round"/>
+          </svg>
+          <span>cpu-chip</span>
+        </div>
+        <div class="tile" data-name="05-database-sync" onclick="selectTile(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+            <ellipse cx="12" cy="6" rx="7.5" ry="3" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <path d="M4.5 6v11.5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <path d="M4.5 11.8c0 1.6 3.4 3 7.5 3s7.5-1.4 7.5-3" stroke="var(--svg-accent, #38bdf8)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <circle cx="17" cy="17" r="2.2" fill="var(--svg-accent, #38bdf8)"/>
+          </svg>
+          <span>database-sync</span>
+        </div>
+        <div class="tile" data-name="06-spark-bolt" onclick="selectTile(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <polygon points="13 5.5 8 13 12 13 11 18.5 16 11 12 11 13 5.5" fill="var(--svg-accent, #38bdf8)" stroke="var(--svg-accent, #38bdf8)" stroke-width="1" stroke-linejoin="round"/>
+          </svg>
+          <span>spark-bolt</span>
+        </div>
+        <div class="tile" data-name="07-git-branch" onclick="selectTile(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+            <circle cx="7" cy="6" r="2.5" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <circle cx="7" cy="18" r="2.5" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <circle cx="17" cy="8.5" r="2.5" fill="var(--svg-accent, #38bdf8)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <path d="M7 8.5v7M17 11c0 3-4 4-10 4.5" stroke="var(--svg-accent, #38bdf8)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round"/>
+          </svg>
+          <span>git-branch</span>
+        </div>
+        <div class="tile" data-name="08-webhook-node" onclick="selectTile(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+            <circle cx="6.5" cy="17.5" r="3" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <circle cx="17.5" cy="17.5" r="3" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <circle cx="12" cy="6.5" r="3" fill="var(--svg-accent, #38bdf8)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)"/>
+            <path d="M10.4 9.1L8 14.9M13.6 9.1L16 14.9M9.5 17.5h5" stroke="var(--svg-accent, #38bdf8)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round"/>
+          </svg>
+          <span>webhook-node</span>
+        </div>
+      </div>
+
+      <h3 style="margin:20px 0 6px;font-size:16px;">Sample Seamless Patterns (2 / 8 in Pro Pack)</h3>
+      <div class="patterns">
+        <div class="pat-card">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none">
+            <defs>
+              <pattern id="demo-bp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <rect width="20" height="20" fill="var(--svg-surface, #1e293b)"/>
+                <path d="M20 0H0v20" stroke="var(--svg-primary, #e2e8f0)" stroke-opacity="0.24" stroke-width="0.8"/>
+                <circle cx="0" cy="0" r="1.3" fill="var(--svg-accent, #38bdf8)"/>
+              </pattern>
+            </defs>
+            <rect width="160" height="120" fill="url(#demo-bp-grid)"/>
+          </svg>
+          <div style="font-size:12.5px;color:#cbd5e1;margin-top:8px;font-weight:600;">blueprint-grid.svg</div>
+        </div>
+        <div class="pat-card">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" fill="none">
+            <defs>
+              <pattern id="demo-hex-mesh" width="28" height="24" patternUnits="userSpaceOnUse">
+                <rect width="28" height="24" fill="var(--svg-surface, #1e293b)"/>
+                <polygon points="14,2 26,8 26,18 14,22 2,18 2,8" stroke="var(--svg-primary, #e2e8f0)" stroke-opacity="0.32" stroke-width="1.1"/>
+                <circle cx="14" cy="12" r="2" fill="var(--svg-accent, #38bdf8)" fill-opacity="0.75"/>
+              </pattern>
+            </defs>
+            <rect width="160" height="120" fill="url(#demo-hex-mesh)"/>
+          </svg>
+          <div style="font-size:12.5px;color:#cbd5e1;margin-top:8px;font-weight:600;">hex-mesh.svg</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="split">
+      <div class="card">
+        <strong style="font-size:14px;">Selected SVG Markup</strong>
+        <pre id="markupOut">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"&gt;
+  &lt;path d="M12 2.5L4.5 5.5v6.2c0 4.9 3.2 8.9 7.5 10.3 4.3-1.4 7.5-5.4 7.5-10.3V5.5L12 2.5z" fill="var(--svg-surface, #1e293b)" stroke="var(--svg-primary, #e2e8f0)" stroke-width="var(--svg-stroke, 1.75)" stroke-linejoin="round"/&gt;
+  &lt;path d="M8.8 12.3l2.2 2.2 4.4-4.6" stroke="var(--svg-accent, #38bdf8)" stroke-width="var(--svg-stroke, 1.75)" stroke-linecap="round" stroke-linejoin="round"/&gt;
+&lt;/svg&gt;</pre>
+      </div>
+      <div class="card">
+        <strong style="font-size:14px;">Live CSS Token Block</strong>
+        <pre id="cssOut">:root {
+  --svg-primary: #e2e8f0;
+  --svg-accent: #38bdf8;
+  --svg-surface: #1e293b;
+  --svg-stroke: 1.75;
+}</pre>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const THEMES = {
+      midnight: { primary: "#e2e8f0", accent: "#38bdf8", surface: "#1e293b", stroke: "1.75" },
+      daylight: { primary: "#0f172a", accent: "#0284c7", surface: "#e0f2fe", stroke: "1.75" },
+      cyber: { primary: "#f8fafc", accent: "#10b981", surface: "#064e3b", stroke: "2.0" },
+      ember: { primary: "#fef3c7", accent: "#f59e0b", surface: "#451a03", stroke: "1.85" }
+    };
+
+    function applyTokens() {
+      const p = document.getElementById("cPrimary").value;
+      const a = document.getElementById("cAccent").value;
+      const s = document.getElementById("cSurface").value;
+      const w = document.getElementById("cStroke").value;
+      document.getElementById("strokeVal").textContent = w;
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--svg-primary", p);
+      rootStyle.setProperty("--svg-accent", a);
+      rootStyle.setProperty("--svg-surface", s);
+      rootStyle.setProperty("--svg-stroke", w);
+      document.getElementById("cssOut").textContent = `:root {\n  --svg-primary: ${p};\n  --svg-accent: ${a};\n  --svg-surface: ${s};\n  --svg-stroke: ${w};\n}`;
+    }
+
+    function setTheme(name) {
+      const t = THEMES[name] || THEMES.midnight;
+      document.getElementById("cPrimary").value = t.primary;
+      document.getElementById("cAccent").value = t.accent;
+      document.getElementById("cSurface").value = t.surface;
+      document.getElementById("cStroke").value = t.stroke;
+      applyTokens();
+    }
+
+    function selectTile(tile) {
+      document.querySelectorAll("#iconGallery .tile").forEach(el => el.classList.remove("active"));
+      tile.classList.add("active");
+      const svg = tile.querySelector("svg");
+      if (svg) {
+        document.getElementById("markupOut").textContent = svg.outerHTML.replace(/>\s+</g, ">\n  <");
+      }
+    }
+
+    function copyText(text, label) {
+      const status = document.getElementById("copyStatus");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          status.textContent = label;
+          setTimeout(() => { status.textContent = ""; }, 2000);
+        }).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      document.body.removeChild(ta);
+      const status = document.getElementById("copyStatus");
+      status.textContent = label;
+      setTimeout(() => { status.textContent = ""; }, 2000);
+    }
+
+    function copySelectedSvg() {
+      copyText(document.getElementById("markupOut").textContent, "Copied SVG!");
+    }
+
+    function copyCssTokens() {
+      copyText(document.getElementById("cssOut").textContent, "Copied CSS!");
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI)</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_GrbwfEHtdf3x6uM0GAUqzbGT3ZOkUcZ0EcEcg19ySSR" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+</body>
+</html>
