@@ -5,6 +5,12 @@
     <link>https://nuan2779.github.io/auto-tools/</link>
     <description>Automated web utilities, script kits, design assets, and guides.</description>
     <item>
+      <title>CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI)</title>
+      <link>https://nuan2779.github.io/auto-tools/products/unlocking-svg-styling-control-with-css-linked-pa-352/</link>
+      <guid>https://nuan2779.github.io/auto-tools/products/unlocking-svg-styling-control-with-css-linked-pa-352/</guid>
+      <description>32 multi-tone CSS-variable parameterized SVGs (24 icons + 8 patterns) paired with a zero-dependency Python XSS sanitizer &amp; sprite compiler CLI.</description>
+    </item>
+    <item>
       <title>Client-Side Web Audio DSP Studio &amp; Batch WAV CLI Kit</title>
       <link>https://nuan2779.github.io/auto-tools/products/show-hn-wavetinker-39-audio-tools-that-run-in-th-368/</link>
       <guid>https://nuan2779.github.io/auto-tools/products/show-hn-wavetinker-39-audio-tools-that-run-in-th-368/</guid>
