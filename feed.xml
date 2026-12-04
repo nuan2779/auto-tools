@@ -5,6 +5,12 @@
     <link>https://nuan2779.github.io/auto-tools/</link>
     <description>Automated web utilities, script kits, design assets, and guides.</description>
     <item>
+      <title>Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</title>
+      <link>https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/</link>
+      <guid>https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/</guid>
+      <description>Verified dataset of 17 Apple Silicon SKUs (M1-M4/M3 Ultra) &amp; 14 open-weight LLM profiles with an offline roofline sizing calculator and Python CLI.</description>
+    </item>
+    <item>
       <title>DevKnife Offline Workbench &amp; Secret-Safe Batch CLI</title>
       <link>https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/</link>
       <guid>https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/</guid>
