@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Zero-upload browser workbench (JWT, JSON/CSV, ReDoS-safe Regex, Diff) paired with a pure-Python batch redaction, NDJSON conversion, and CI diff-gate CLI." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/show-hn-dailydev-in-30-free-developer-tools-no-l-437/" />
+  <meta property="og:title" content="DevKnife Offline Workbench &amp; Secret-Safe Batch CLI" />
+  <meta property="og:description" content="Zero-upload browser workbench (JWT, JSON/CSV, ReDoS-safe Regex, Diff) paired with a pure-Python batch redaction, NDJSON conversion, and CI diff-gate CLI." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/show-hn-dailydev-in-30-free-developer-tools-no-l-437/" />
+  <title>DevKnife Offline Workbench &amp; Secret-Safe Batch CLI — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "DevKnife Offline Workbench \u0026 Secret-Safe Batch CLI", "description": "Zero-upload browser workbench (JWT, JSON/CSV, ReDoS-safe Regex, Diff) paired with a pure-Python batch redaction, NDJSON conversion, and CI diff-gate CLI.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/show-hn-dailydev-in-30-free-developer-tools-no-l-437/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($5.00)</span> <a href="https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://buy.polar.sh/polar_cl_LieVdtsGvXbhz68rWXvFwnygjkIHC7kc55QHt3iz62E" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($5.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>DevKnife Offline Workbench &amp; Secret-Safe Batch CLI</h1>
+    <p class="lead">Zero-upload browser workbench (JWT, JSON/CSV, ReDoS-safe Regex, Diff) paired with a pure-Python batch redaction, NDJSON conversion, and CI diff-gate CLI.</p>
+    <h2>Why this problem wastes time</h2>
+    <p>Every engineering team eventually hits the same quiet security and productivity trap: someone needs to decode a production JWT, flatten an NDJSON export for a stakeholder spreadsheet, or diff two API payloads during an outage. Reaching for a random public web utility means pasting bearer tokens, customer emails, or internal keys into a third-party domain. Even when you use local ad-hoc scripts, four subtle bugs routinely waste hours:</p>
+    <ol><li><strong>Corrupted UTF-8 JWT decoding in JavaScript</strong>: Calling <code>atob()</code> directly on a base64url JWT segment mangles non-ASCII characters (like <code>Nguyễn</code> or emoji) because <code>atob()</code> emits Latin-1 bytes rather than UTF-8 code points. Worse, many quick decoders silently ignore <code>alg: &quot;none&quot;</code> or forget to test <code>nbf</code> (not-before) clock skew.</li><li><strong>Dotted-key collisions and leading-zero mangling in JSON-to-CSV</strong>: Flattening <code>{&quot;a.b&quot;: 1, &quot;a&quot;: {&quot;b&quot;: 2}}</code> without escaping literal dots overwrites one column silently. Going back from CSV to JSON with naive <code>int()</code> coercion turns zip codes and account IDs like <code>&quot;00123&quot;</code> into <code>123</code>.</li><li><strong>Regex tab freezes and zero-width infinite loops</strong>: Testing an untrusted pattern like <code>(a+)+$</code> live in a browser freezes the tab, while running <code>.exec()</code> in a <code>while</code> loop on <code>.*</code> or <code>^</code> spins forever unless <code>lastIndex</code> is explicitly incremented on zero-length matches.</li><li><strong>Incident logs that lose correlation after redaction</strong>: Replacing every token with <code>&quot;***&quot;</code> scrubs secrets safely, but destroys the ability to tell whether two failing requests used the same expired JWT or two different tokens.</li></ol>
+    <h2>Step-by-step workflow</h2>
+    <p>You can handle deterministic log redaction, UTF-8 JWT inspection, and strict semantic JSON comparisons using only Python&#x27;s standard library—no <code>pip install</code> required in air-gapped environments or CI runners.</p>
+    <h3>1. Deterministic secret redaction with correlation IDs</h3>
+    <p>By mapping each distinct <code>(secret_type, value)</code> pair to an incremental placeholder like <code>[REDACTED:JWT#1]</code>, you keep every secret out of bug reports and LLM prompts while preserving request-to-request correlation:</p>
+    <pre><code class="language-python">import re
+
+PATTERNS = [
+    ("PEM_KEY", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----")),
+    ("JWT", re.compile(r"\beyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*\b")),
+    ("AWS_KEY", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+]
+
+def scrub_with_correlation(text: str) -&gt; str:
+    seen, counters = {}, {}
+    for kind, pat in PATTERNS:
+        def repl(m, k=kind):
+            key = (k, m.group(0).strip())
+            if key not in seen:
+                counters[k] = counters.get(k, 0) + 1
+                seen[key] = f"[REDACTED:{k}#{counters[k]}]"
+            return seen[key]
+        text = pat.sub(repl, text)
+    return text</code></pre>
+    <h3>2. Strict semantic JSON diff in CI without Python&#x27;s <code>1 == True</code> trap</h3>
+    <p>In Python, <code>{&quot;flag&quot;: 1} == {&quot;flag&quot;: True}</code> evaluates to <code>True</code> because <code>bool</code> subclasses <code>int</code>. When comparing API fixtures or configuration snapshots in CI, compare <code>type(a) is type(b)</code> recursively while ignoring volatile fields like <code>meta.request_id</code> or <code>timestamp</code>:</p>
+    <pre><code class="language-python">def strict_equal(a, b) -&gt; bool:
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(strict_equal(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(strict_equal(x, y) for x, y in zip(a, b))
+    return a == b</code></pre>
+    <h3>3. Safe UTF-8 JWT decoding and clock-skew validation</h3>
+    <p>Always decode base64url segments with <code>TextDecoder(&quot;utf-8&quot;, { fatal: true })</code> in JavaScript (or <code>base64.urlsafe_b64decode(...).decode(&quot;utf-8&quot;)</code> in Python), flag <code>alg: &quot;none&quot;</code> case-insensitively, and explicitly remind operators that offline claim inspection never substitutes for cryptographic signature verification with the issuer&#x27;s public key.</p>
+    <h2>Common pitfalls &amp; edge cases</h2>
+    <ul><li><strong>UTF-8 BOM (<code>\ufeff</code>) in Excel exports</strong>: Strip leading BOM characters before parsing CSV headers, or the first column name becomes <code>&quot;\ufeffid&quot;</code> and fails downstream lookups.</li><li><strong>Heterogeneous NDJSON streams</strong>: Collect the deterministic union of keys across all records before writing the CSV header row so late-appearing fields are never dropped.</li><li><strong>CRLF multi-line PEM blocks</strong>: Ensure PEM private-key regexes span <code>\r\n</code> line endings cleanly on Windows logs.</li><li><strong>Zero-width regex guards</strong>: Always cap maximum matches and advance <code>lastIndex</code> when <code>match[0].length === 0</code>.</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>Open the <strong>Free DevKnife Browser Workbench</strong> to run all four tools—UTF-8 JWT Inspector, Nested JSON-to-CSV Flattener, ReDoS-Guarded Regex Tester, and Line Diff Viewer—100% locally in your browser with zero uploads.</p>
+    <p>When you need automated offline pipelines, the <strong>$5.00 DevKnife Pro CLI Kit</strong> packages <code>devknife.py</code> (zero-dependency Python 3.10+), sample fixtures, and <code>test_devknife.py</code>:</p>
+    <ul><li><strong>Free Browser Workbench</strong>: Interactive single-payload JWT decode, JSON/NDJSON↔CSV conversion, ReDoS-safe regex testing, and 2,000-line browser diff.</li><li><strong>$5.00 Pro CLI Kit</strong>: Batch folder/NDJSON processing (<code>json2csv</code> / <code>csv2json</code>), deterministic secret redaction with <code>--report</code> and CI <code>--check</code> exit code <code>2</code> (<code>redact</code>), batch <code>jwt-audit --warn-days --fail-on-error</code>, and <code>diff --json-semantic --ignore-keys --ignore-paths --fail-on-diff</code>.</li></ul>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>DevKnife Offline Workbench &amp; Secret-Safe Batch CLI</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_LieVdtsGvXbhz68rWXvFwnygjkIHC7kc55QHt3iz62E" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">seo_blog &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/unlocking-svg-styling-control-with-css-linked-pa-352/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI)</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-wavetinker-39-audio-tools-that-run-in-th-368/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Client-Side Web Audio DSP Studio &amp; Batch WAV CLI Kit</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
