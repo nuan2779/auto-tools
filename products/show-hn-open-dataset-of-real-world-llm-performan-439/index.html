@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</title>
+  <meta name="description" content="Free verified dataset of 17 Apple Silicon SKUs (M1-M4/M3 Ultra) and 14 open-weight LLM profiles with an interactive memory-bandwidth roofline &amp; macOS wired-RAM calculator." />
+  <meta property="og:title" content="Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset" />
+  <meta property="og:description" content="Explore 17 verified Apple Silicon SKUs, test GQA &amp; Gemma-2 hybrid sliding-window KV cache sizing, and download identical CSV/JSON datasets + Python CLI free." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root { --bg:#0b1120; --panel:#111827; --panel2:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --green:#10b981; --blue:#38bdf8; --amber:#f59e0b; --red:#ef4444; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; line-height:1.55; }
+    .wrap { max-width:1140px; margin:0 auto; padding:24px 18px 56px; }
+    .hero { background:linear-gradient(135deg,#0f172a,#172554); border:1px solid var(--border); border-radius:16px; padding:22px 24px; margin-bottom:18px; }
+    .hero h1 { margin:0 0 8px; font-size:clamp(22px,3vw,29px); }
+    .hero p { margin:0; color:#cbd5e1; max-width:860px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:18px; }
+    .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; }
+    label { display:block; font-size:12px; font-weight:700; color:#cbd5e1; margin-bottom:5px; }
+    select, input[type="number"], input[type="text"] { width:100%; background:#0f172a; color:#f8fafc; border:1px solid var(--border); border-radius:9px; padding:9px 10px; font-size:13px; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; margin-top:16px; }
+    .kpi { background:#0f172a; border:1px solid var(--border); border-radius:12px; padding:12px 14px; }
+    .kpi .lbl { font-size:11.5px; text-transform:uppercase; color:var(--muted); font-weight:700; }
+    .kpi .val { font-size:21px; font-weight:800; margin-top:4px; }
+    .kpi .sub { font-size:12px; color:var(--muted); margin-top:2px; }
+    .pill { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:800; }
+    .pill-fits { background:#064e3b; color:#6ee7b7; border:1px solid #065f46; }
+    .pill-tight { background:#451a03; color:#fde68a; border:1px solid #92400e; }
+    .pill-oom { background:#450a0a; color:#fca5a5; border:1px solid #991b1b; }
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+    button { border:1px solid var(--border); background:var(--panel2); color:var(--text); border-radius:9px; padding:8px 14px; font-weight:700; cursor:pointer; font-size:13px; }
+    button.primary { background:var(--green); color:#052e16; border-color:var(--green); }
+    table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
+    th, td { text-align:left; padding:8px 9px; border-bottom:1px solid var(--border); vertical-align:top; }
+    th { color:var(--blue); font-size:12px; background:#0f172a; }
+    .note { font-size:12.5px; color:var(--muted); margin-top:10px; }
+    code { font-family:var(--mono); background:#1e293b; padding:1px 5px; border-radius:5px; font-size:12px; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Open Tool &amp; Starter Kit ($0+)</span> <a href="https://nuan2779.github.io/auto-tools/blog/show-hn-open-dataset-of-real-world-llm-performan-439/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://huuluan.gumroad.com/l/show-hn-open-dataset-of-real-world-llm-performan-439" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Free Bundle (.zip)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="wrap">
+    <header class="hero">
+      <h1>Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</h1>
+      <p>Verified reference dataset of <strong>17 Apple Silicon SKUs</strong> (M1&ndash;M4 Max + M3 Ultra 512 GB, preserving binned bus widths) and <strong>14 open-weight LLM profiles</strong>. Compute deterministic unified-RAM fit (with macOS Metal wired-memory caps) and theoretical memory-bandwidth decode rooflines—zero fabricated empirical benchmarks.</p>
+    </header>
+
+    <section class="card">
+      <h2 style="margin:0 0 12px;font-size:18px;">Interactive Local LLM Sizing &amp; Roofline Calculator</h2>
+      <div class="controls">
+        <div>
+          <label for="chipSel">Apple Silicon SKU (17)</label>
+          <select id="chipSel" onchange="onChipChange()">
+            <option value="M4 Max (16c/40c GPU)" selected>M4 Max (16c/40c GPU) — 546 GB/s</option>
+          </select>
+        </div>
+        <div>
+          <label for="ramSel">Valid Unified RAM (GB)</label>
+          <select id="ramSel" onchange="onRamChange()">
+            <option value="64" selected>64 GB</option>
+          </select>
+        </div>
+        <div>
+          <label for="modelSel">Open-Weight Model (14)</label>
+          <select id="modelSel" onchange="recalc()">
+            <option value="Qwen2.5-32B" selected>Qwen2.5-32B (32.5B)</option>
+          </select>
+        </div>
+        <div>
+          <label for="quantSel">Weight Quantization (GGUF BPW)</label>
+          <select id="quantSel" onchange="recalc()">
+            <option value="Q4_K_M" selected>Q4_K_M (4.85 bpw)</option>
+            <option value="Q5_K_M">Q5_K_M (5.70 bpw)</option>
+            <option value="Q6_K">Q6_K (6.56 bpw)</option>
+            <option value="Q8_0">Q8_0 (8.50 bpw)</option>
+            <option value="FP16">FP16 (16.0 bpw)</option>
+          </select>
+        </div>
+        <div>
+          <label for="kvQuantSel">KV-Cache Precision</label>
+          <select id="kvQuantSel" onchange="recalc()">
+            <option value="FP16" selected>FP16 (2.0 B/el)</option>
+            <option value="Q8_0">Q8_0 (1.0625 B/el)</option>
+          </select>
+        </div>
+        <div>
+          <label for="ctxInput">Context Length (tokens)</label>
+          <input id="ctxInput" type="number" min="256" max="131072" step="1024" value="16384" oninput="recalc()" />
+        </div>
+        <div>
+          <label for="osReserve">OS Reserve (GB)</label>
+          <input id="osReserve" type="number" min="0" max="64" step="1" value="4" oninput="recalc()" />
+        </div>
+        <div>
+          <label for="wiredRatio">Metal Wired Cap Ratio</label>
+          <input id="wiredRatio" type="number" min="0.2" max="0.95" step="0.01" value="0.75" oninput="recalc()" />
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="primary" onclick="loadPreset('m4max')">Example: M4 Max 64 GB + Qwen2.5-32B</button>
+        <button type="button" onclick="loadPreset('m3pro')">Example: M3 Pro 36 GB + Gemma-2-9B (SWA)</button>
+        <button type="button" onclick="loadPreset('m3ultra')">Example: M3 Ultra 256 GB + Llama-3.1-70B</button>
+        <button type="button" onclick="downloadCsv()">Export 17-SKU Dataset CSV</button>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="lbl">Memory Fit Status</div>
+          <div class="val" id="kpiFit"><span class="pill pill-fits">FITS</span></div>
+          <div class="sub" id="kpiUsable">Usable GPU RAM: 48.00 GB (75% cap)</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Total Footprint</div>
+          <div class="val" id="kpiTotal">24.79 GB</div>
+          <div class="sub" id="kpiBreakdown">Weights 19.70 + KV 4.29 + Overhead 0.79 GB</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">Typical Realized Decode</div>
+          <div class="val" id="kpiTypical">14.8 &ndash; 18.2 tok/s</div>
+          <div class="sub">65%&ndash;80% of memory-bus roofline</div>
+        </div>
+        <div class="kpi">
+          <div class="lbl">100% Bandwidth Roofline</div>
+          <div class="val" id="kpiRoofline">22.8 tok/s</div>
+          <div class="sub" id="kpiBw">546 GB/s / 24.00 GB active bytes</div>
+        </div>
+      </div>
+      <div class="note" id="calcDisclaimer">Estimate model: deterministic memory-bandwidth roofline (<code>bandwidth_gbs / (weights_gb + kv_cache_gb)</code>), NOT an empirical runtime measurement. macOS defaults Metal wired memory to ~67% (&le;24 GB) or ~75% (&ge;32 GB) unless raised with <code>sysctl iogpu.wired_limit_mb</code>.</div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <h2 style="margin:0;font-size:18px;">Verified Apple Silicon SoC Dataset (17 SKUs)</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="familyFilter" onchange="renderChipTable()" style="width:auto;">
+            <option value="">All Families (17)</option>
+            <option value="M1">M1 Family (4)</option>
+            <option value="M2">M2 Family (4)</option>
+            <option value="M3">M3 Family (5)</option>
+            <option value="M4">M4 Family (4)</option>
+          </select>
+          <input id="chipSearch" type="text" placeholder="Filter chip or note..." oninput="renderChipTable()" style="width:210px;" />
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Chip SKU</th><th>Family</th><th>Bandwidth</th><th>Valid RAM (GB)</th><th>Max GPU</th><th>Year</th><th>Bus &amp; Architecture Note</th></tr>
+          </thead>
+          <tbody id="chipTableBody">
+            <tr><td><strong>M1</strong></td><td>M1</td><td>68.25 GB/s</td><td>8|16</td><td>8c</td><td>2020</td><td>128-bit LPDDR4X-4266 unified memory bus</td></tr>
+            <tr><td><strong>M2 Max</strong></td><td>M2</td><td>400 GB/s</td><td>32|64|96</td><td>38c</td><td>2023</td><td>512-bit LPDDR5-6400 (96 GB requires 38-core GPU)</td></tr>
+            <tr><td><strong>M3 Pro</strong></td><td>M3</td><td>150 GB/s</td><td>18|36</td><td>18c</td><td>2023</td><td>192-bit LPDDR5-6400 bus (narrower than M2 Pro 200 GB/s)</td></tr>
+            <tr><td><strong>M3 Max (14c/30c GPU)</strong></td><td>M3</td><td>300 GB/s</td><td>36|96</td><td>30c</td><td>2023</td><td>Binned 384-bit LPDDR5-6400 bus (300 GB/s)</td></tr>
+            <tr><td><strong>M3 Ultra</strong></td><td>M3</td><td>819 GB/s</td><td>96|256|512</td><td>80c</td><td>2025</td><td>1024-bit UltraFusion LPDDR5 (Mac Studio; highest local RAM SKU)</td></tr>
+            <tr><td><strong>M4 Pro</strong></td><td>M4</td><td>273 GB/s</td><td>24|48|64</td><td>20c</td><td>2024</td><td>256-bit LPDDR5X-8533 (64 GB available on Mac mini; 48 GB max on MBP)</td></tr>
+            <tr><td><strong>M4 Max (16c/40c GPU)</strong></td><td>M4</td><td>546 GB/s</td><td>48|64|128</td><td>40c</td><td>2024</td><td>Full 512-bit LPDDR5X-8533 bus (546 GB/s)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CHIPS = [
+      {"chip":"M1","family":"M1","memory_bandwidth_gbs":68.25,"max_unified_memory_gb":16,"valid_ram_options_gb":"8|16","gpu_cores_max":8,"cpu_cores_max":8,"neural_engine_cores":16,"release_year":2020,"spec_note":"128-bit LPDDR4X-4266 unified memory bus"},
+      {"chip":"M1 Pro","family":"M1","memory_bandwidth_gbs":200.0,"max_unified_memory_gb":32,"valid_ram_options_gb":"16|32","gpu_cores_max":16,"cpu_cores_max":10,"neural_engine_cores":16,"release_year":2021,"spec_note":"256-bit LPDDR5-6400 unified memory bus"},
+      {"chip":"M1 Max","family":"M1","memory_bandwidth_gbs":400.0,"max_unified_memory_gb":64,"valid_ram_options_gb":"32|64","gpu_cores_max":32,"cpu_cores_max":10,"neural_engine_cores":16,"release_year":2021,"spec_note":"512-bit LPDDR5-6400 unified memory bus"},
+      {"chip":"M1 Ultra","family":"M1","memory_bandwidth_gbs":800.0,"max_unified_memory_gb":128,"valid_ram_options_gb":"64|128","gpu_cores_max":64,"cpu_cores_max":20,"neural_engine_cores":32,"release_year":2022,"spec_note":"1024-bit dual-die UltraFusion LPDDR5-6400"},
+      {"chip":"M2","family":"M2","memory_bandwidth_gbs":100.0,"max_unified_memory_gb":24,"valid_ram_options_gb":"8|16|24","gpu_cores_max":10,"cpu_cores_max":8,"neural_engine_cores":16,"release_year":2022,"spec_note":"128-bit LPDDR5-6400 unified memory bus"},
+      {"chip":"M2 Pro","family":"M2","memory_bandwidth_gbs":200.0,"max_unified_memory_gb":32,"valid_ram_options_gb":"16|32","gpu_cores_max":19,"cpu_cores_max":12,"neural_engine_cores":16,"release_year":2023,"spec_note":"256-bit LPDDR5-6400 unified memory bus"},
+      {"chip":"M2 Max","family":"M2","memory_bandwidth_gbs":400.0,"max_unified_memory_gb":96,"valid_ram_options_gb":"32|64|96","gpu_cores_max":38,"cpu_cores_max":12,"neural_engine_cores":16,"release_year":2023,"spec_note":"512-bit LPDDR5-6400 (96 GB requires 38-core GPU)"},
+      {"chip":"M2 Ultra","family":"M2","memory_bandwidth_gbs":800.0,"max_unified_memory_gb":192,"valid_ram_options_gb":"64|128|192","gpu_cores_max":76,"cpu_cores_max":24,"neural_engine_cores":32,"release_year":2023,"spec_note":"1024-bit dual-die UltraFusion LPDDR5-6400"},
+      {"chip":"M3","family":"M3","memory_bandwidth_gbs":100.0,"max_unified_memory_gb":24,"valid_ram_options_gb":"8|16|24","gpu_cores_max":10,"cpu_cores_max":8,"neural_engine_cores":16,"release_year":2023,"spec_note":"128-bit LPDDR5-6400 unified memory bus"},
+      {"chip":"M3 Pro","family":"M3","memory_bandwidth_gbs":150.0,"max_unified_memory_gb":36,"valid_ram_options_gb":"18|36","gpu_cores_max":18,"cpu_cores_max":12,"neural_engine_cores":16,"release_year":2023,"spec_note":"192-bit LPDDR5-6400 bus (narrower than M2 Pro 200 GB/s)"},
+      {"chip":"M3 Max (14c/30c GPU)","family":"M3","memory_bandwidth_gbs":300.0,"max_unified_memory_gb":96,"valid_ram_options_gb":"36|96","gpu_cores_max":30,"cpu_cores_max":14,"neural_engine_cores":16,"release_year":2023,"spec_note":"Binned 384-bit LPDDR5-6400 bus (300 GB/s)"},
+      {"chip":"M3 Max (16c/40c GPU)","family":"M3","memory_bandwidth_gbs":400.0,"max_unified_memory_gb":128,"valid_ram_options_gb":"48|64|128","gpu_cores_max":40,"cpu_cores_max":16,"neural_engine_cores":16,"release_year":2023,"spec_note":"Full 512-bit LPDDR5-6400 bus (400 GB/s)"},
+      {"chip":"M3 Ultra","family":"M3","memory_bandwidth_gbs":819.0,"max_unified_memory_gb":512,"valid_ram_options_gb":"96|256|512","gpu_cores_max":80,"cpu_cores_max":32,"neural_engine_cores":32,"release_year":2025,"spec_note":"1024-bit UltraFusion LPDDR5 (Mac Studio; highest local RAM SKU)"},
+      {"chip":"M4","family":"M4","memory_bandwidth_gbs":120.0,"max_unified_memory_gb":32,"valid_ram_options_gb":"16|24|32","gpu_cores_max":10,"cpu_cores_max":10,"neural_engine_cores":16,"release_year":2024,"spec_note":"128-bit LPDDR5X-7500 unified memory bus"},
+      {"chip":"M4 Pro","family":"M4","memory_bandwidth_gbs":273.0,"max_unified_memory_gb":64,"valid_ram_options_gb":"24|48|64","gpu_cores_max":20,"cpu_cores_max":14,"neural_engine_cores":16,"release_year":2024,"spec_note":"256-bit LPDDR5X-8533 (64 GB available on Mac mini; 48 GB max on MBP)"},
+      {"chip":"M4 Max (14c/32c GPU)","family":"M4","memory_bandwidth_gbs":410.0,"max_unified_memory_gb":36,"valid_ram_options_gb":"36","gpu_cores_max":32,"cpu_cores_max":14,"neural_engine_cores":16,"release_year":2024,"spec_note":"Binned 384-bit LPDDR5X-8533 bus (410 GB/s)"},
+      {"chip":"M4 Max (16c/40c GPU)","family":"M4","memory_bandwidth_gbs":546.0,"max_unified_memory_gb":128,"valid_ram_options_gb":"48|64|128","gpu_cores_max":40,"cpu_cores_max":16,"neural_engine_cores":16,"release_year":2024,"spec_note":"Full 512-bit LPDDR5X-8533 bus (546 GB/s)"}
+    ];
+
+    const MODELS = [
+      {"model":"Llama-3.1-8B","family":"Llama-3.1","params_b":8.03,"layers":32,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"Llama-3.1-70B","family":"Llama-3.1","params_b":70.6,"layers":80,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"Qwen2.5-7B","family":"Qwen2.5","params_b":7.62,"layers":28,"kv_heads":4,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"Qwen2.5-14B","family":"Qwen2.5","params_b":14.7,"layers":48,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"Qwen2.5-32B","family":"Qwen2.5","params_b":32.5,"layers":64,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"Qwen2.5-72B","family":"Qwen2.5","params_b":72.7,"layers":80,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"Mistral-7B-v0.3","family":"Mistral","params_b":7.25,"layers":32,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":32768},
+      {"model":"Mistral-Small-24B","family":"Mistral","params_b":23.6,"layers":40,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":32768},
+      {"model":"Gemma-2-9B","family":"Gemma-2","params_b":9.24,"layers":42,"kv_heads":8,"head_dim":256,"attention_mode":"gqa_hybrid_swa_4096","max_context":8192},
+      {"model":"Gemma-2-27B","family":"Gemma-2","params_b":27.2,"layers":46,"kv_heads":16,"head_dim":128,"attention_mode":"gqa_hybrid_swa_4096","max_context":8192},
+      {"model":"DeepSeek-R1-Distill-Llama-8B","family":"DeepSeek-R1-Distill","params_b":8.03,"layers":32,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"DeepSeek-R1-Distill-Qwen-14B","family":"DeepSeek-R1-Distill","params_b":14.7,"layers":48,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"DeepSeek-R1-Distill-Qwen-32B","family":"DeepSeek-R1-Distill","params_b":32.5,"layers":64,"kv_heads":8,"head_dim":128,"attention_mode":"gqa_full","max_context":131072},
+      {"model":"Phi-4-14B","family":"Phi-4","params_b":14.7,"layers":40,"kv_heads":10,"head_dim":128,"attention_mode":"gqa_full","max_context":16384}
+    ];
+
+    const QUANT_BPW = { Q4_K_M: 4.85, Q5_K_M: 5.70, Q6_K: 6.56, Q8_0: 8.50, FP16: 16.0 };
+    const KV_BYTES = { FP16: 2.0, Q8_0: 1.0625 };
+
+    function escHtml(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function estimateSizingJs(chipRow, modelRow, ramGb, quant, ctx, kvQuant, osReserveGb, wiredRatio) {
+      const bpw = QUANT_BPW[quant] || 4.85;
+      const kvBpe = KV_BYTES[kvQuant] || 2.0;
+      const effCtx = Math.max(1, Math.min(Number(ctx) || 8192, modelRow.max_context));
+      const osRes = Math.max(0, Number(osReserveGb) || 0);
+      const effWired = Math.min(0.98, Math.max(0.10, Number(wiredRatio) || (ramGb <= 24 ? 0.67 : 0.75)));
+
+      const weightsGb = modelRow.params_b * (bpw / 8.0);
+      let kvBytesTotal;
+      if (modelRow.attention_mode === "gqa_hybrid_swa_4096") {
+        const globalLayers = Math.floor(modelRow.layers / 2);
+        const swaLayers = modelRow.layers - globalLayers;
+        kvBytesTotal = 2 * modelRow.kv_heads * modelRow.head_dim * kvBpe * (globalLayers * effCtx + swaLayers * Math.min(effCtx, 4096));
+      } else {
+        kvBytesTotal = 2 * modelRow.layers * modelRow.kv_heads * modelRow.head_dim * kvBpe * effCtx;
+      }
+      const kvGb = kvBytesTotal / 1e9;
+      const overheadGb = Math.max(0.35, 0.04 * weightsGb);
+      const totalGb = weightsGb + kvGb + overheadGb;
+      const usableGpuGb = Math.max(0, Math.min(ramGb - osRes, ramGb * effWired));
+      let fitStatus = "FITS";
+      if (usableGpuGb <= 0 || totalGb > usableGpuGb) fitStatus = "OOM";
+      else if (totalGb > usableGpuGb * 0.88) fitStatus = "TIGHT";
+      const activeGb = weightsGb + kvGb;
+      const roofline = activeGb > 0 ? chipRow.memory_bandwidth_gbs / activeGb : 0;
+      return {
+        effCtx,
+        weightsGb: Number(weightsGb.toFixed(2)),
+        kvGb: Number(kvGb.toFixed(2)),
+        overheadGb: Number(overheadGb.toFixed(2)),
+        totalGb: Number(totalGb.toFixed(2)),
+        usableGpuGb: Number(usableGpuGb.toFixed(2)),
+        effWired: Number(effWired.toFixed(2)),
+        fitStatus,
+        activeGb: Number(activeGb.toFixed(2)),
+        roofline: Number(roofline.toFixed(1)),
+        typLow: Number((roofline * 0.65).toFixed(1)),
+        typHigh: Number((roofline * 0.80).toFixed(1))
+      };
+    }
+
+    function populateRamOptions(chipName, preferredRam) {
+      const chip = CHIPS.find(c => c.chip === chipName) || CHIPS[CHIPS.length - 1];
+      const opts = chip.valid_ram_options_gb.split("|").map(Number);
+      const sel = document.getElementById("ramSel");
+      sel.innerHTML = opts.map(gb => `<option value="${gb}">${gb} GB</option>`).join("");
+      const chosen = opts.includes(Number(preferredRam)) ? Number(preferredRam) : opts[Math.min(1, opts.length - 1)];
+      sel.value = String(chosen);
+      document.getElementById("wiredRatio").value = chosen <= 24 ? "0.67" : "0.75";
+    }
+
+    function onChipChange() {
+      populateRamOptions(document.getElementById("chipSel").value, null);
+      recalc();
+    }
+
+    function onRamChange() {
+      const ramGb = Number(document.getElementById("ramSel").value) || 32;
+      document.getElementById("wiredRatio").value = ramGb <= 24 ? "0.67" : "0.75";
+      recalc();
+    }
+
+    function recalc() {
+      const chip = CHIPS.find(c => c.chip === document.getElementById("chipSel").value) || CHIPS[0];
+      const model = MODELS.find(m => m.model === document.getElementById("modelSel").value) || MODELS[0];
+      const ramGb = Number(document.getElementById("ramSel").value) || chip.max_unified_memory_gb;
+      const quant = document.getElementById("quantSel").value;
+      const kvQuant = document.getElementById("kvQuantSel").value;
+      const ctx = Math.max(1, Number(document.getElementById("ctxInput").value) || 8192);
+      const osRes = Math.max(0, Number(document.getElementById("osReserve").value) || 0);
+      const wired = Number(document.getElementById("wiredRatio").value) || (ramGb <= 24 ? 0.67 : 0.75);
+
+      const r = estimateSizingJs(chip, model, ramGb, quant, ctx, kvQuant, osRes, wired);
+      const pillCls = r.fitStatus === "FITS" ? "pill-fits" : (r.fitStatus === "TIGHT" ? "pill-tight" : "pill-oom");
+      document.getElementById("kpiFit").innerHTML = `<span class="pill ${pillCls}">${r.fitStatus}</span>`;
+      document.getElementById("kpiUsable").textContent = `Usable GPU RAM: ${r.usableGpuGb.toFixed(2)} GB (${Math.round(r.effWired * 100)}% cap)`;
+      document.getElementById("kpiTotal").textContent = `${r.totalGb.toFixed(2)} GB`;
+      document.getElementById("kpiBreakdown").textContent = `Weights ${r.weightsGb.toFixed(2)} + KV ${r.kvGb.toFixed(2)} + Overhead ${r.overheadGb.toFixed(2)} GB (ctx ${r.effCtx})`;
+      document.getElementById("kpiTypical").textContent = `${r.typLow.toFixed(1)} – ${r.typHigh.toFixed(1)} tok/s`;
+      document.getElementById("kpiRoofline").textContent = `${r.roofline.toFixed(1)} tok/s`;
+      document.getElementById("kpiBw").textContent = `${chip.memory_bandwidth_gbs} GB/s / ${r.activeGb.toFixed(2)} GB active bytes`;
+    }
+
+    function loadPreset(name) {
+      if (name === "m3pro") {
+        document.getElementById("chipSel").value = "M3 Pro";
+        populateRamOptions("M3 Pro", 36);
+        document.getElementById("modelSel").value = "Gemma-2-9B";
+        document.getElementById("quantSel").value = "Q6_K";
+        document.getElementById("ctxInput").value = "8192";
+      } else if (name === "m3ultra") {
+        document.getElementById("chipSel").value = "M3 Ultra";
+        populateRamOptions("M3 Ultra", 256);
+        document.getElementById("modelSel").value = "Llama-3.1-70B";
+        document.getElementById("quantSel").value = "Q8_0";
+        document.getElementById("ctxInput").value = "32768";
+      } else {
+        document.getElementById("chipSel").value = "M4 Max (16c/40c GPU)";
+        populateRamOptions("M4 Max (16c/40c GPU)", 64);
+        document.getElementById("modelSel").value = "Qwen2.5-32B";
+        document.getElementById("quantSel").value = "Q4_K_M";
+        document.getElementById("ctxInput").value = "16384";
+      }
+      recalc();
+    }
+
+    function renderChipTable() {
+      const fam = document.getElementById("familyFilter").value;
+      const q = document.getElementById("chipSearch").value.trim().toLowerCase();
+      const rows = CHIPS.filter(c => (!fam || c.family === fam) && (!q || (c.chip + " " + c.spec_note).toLowerCase().includes(q)));
+      document.getElementById("chipTableBody").innerHTML = rows.length
+        ? rows.map(c => `<tr><td><strong>${escHtml(c.chip)}</strong></td><td>${escHtml(c.family)}</td><td>${c.memory_bandwidth_gbs} GB/s</td><td>${escHtml(c.valid_ram_options_gb)}</td><td>${c.gpu_cores_max}c</td><td>${c.release_year}</td><td>${escHtml(c.spec_note)}</td></tr>`).join("")
+        : '<tr><td colspan="7" style="color:#94a3b8;">No matching Apple Silicon SKUs.</td></tr>';
+    }
+
+    function downloadCsv() {
+      const cols = ["chip","family","memory_bandwidth_gbs","max_unified_memory_gb","valid_ram_options_gb","gpu_cores_max","cpu_cores_max","neural_engine_cores","release_year","spec_note"];
+      const esc = v => { const s = String(v ?? ""); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      const csv = [cols.join(","), ...CHIPS.map(r => cols.map(c => esc(r[c])).join(","))].join("\n") + "\n";
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "apple_silicon_specs.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    if (typeof module !== "undefined" && module.exports) {
+      module.exports = { CHIPS, MODELS, estimateSizingJs };
+    } else {
+      document.getElementById("chipSel").innerHTML = CHIPS.map(c => `<option value="${escHtml(c.chip)}">${escHtml(c.chip)} — ${c.memory_bandwidth_gbs} GB/s</option>`).join("");
+      document.getElementById("modelSel").innerHTML = MODELS.map(m => `<option value="${escHtml(m.model)}">${escHtml(m.model)} (${m.params_b}B)</option>`).join("");
+      loadPreset("m4max");
+      renderChipTable();
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</strong><div style="font-size:13px;color:#94a3b8;">Free / Pay What You Want ($0+) — Downloadable bundle included</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://huuluan.gumroad.com/l/show-hn-open-dataset-of-real-world-llm-performan-439" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Get Bundle (.zip)</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">DevKnife Offline Workbench &amp; Secret-Safe Batch CLI</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">seo_blog &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/unlocking-svg-styling-control-with-css-linked-pa-352/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI)</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>

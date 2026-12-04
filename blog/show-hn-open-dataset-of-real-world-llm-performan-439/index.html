@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Verified dataset of 17 Apple Silicon SKUs (M1-M4/M3 Ultra) &amp; 14 open-weight LLM profiles with an offline roofline sizing calculator and Python CLI." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/show-hn-open-dataset-of-real-world-llm-performan-439/" />
+  <meta property="og:title" content="Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset" />
+  <meta property="og:description" content="Verified dataset of 17 Apple Silicon SKUs (M1-M4/M3 Ultra) &amp; 14 open-weight LLM profiles with an offline roofline sizing calculator and Python CLI." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/show-hn-open-dataset-of-real-world-llm-performan-439/" />
+  <title>Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Apple Silicon LLM Memory Bandwidth \u0026 Sizing Dataset", "description": "Verified dataset of 17 Apple Silicon SKUs (M1-M4/M3 Ultra) \u0026 14 open-weight LLM profiles with an offline roofline sizing calculator and Python CLI.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/show-hn-open-dataset-of-real-world-llm-performan-439/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Open Tool &amp; Starter Kit ($0+)</span> <a href="https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://huuluan.gumroad.com/l/show-hn-open-dataset-of-real-world-llm-performan-439" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Free Bundle (.zip)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</h1>
+    <p class="lead">Verified dataset of 17 Apple Silicon SKUs (M1-M4/M3 Ultra) &amp; 14 open-weight LLM profiles with an offline roofline sizing calculator and Python CLI.</p>
+    <h2>Why this problem wastes time</h2>
+    <p>Engineers buying a MacBook Pro, Mac mini, or Mac Studio for local LLM inference routinely get burned by misleading rules of thumb. &quot;Just divide parameters by two for 4-bit&quot; or &quot;an M3 Pro is always faster than an M2 Pro&quot; sounds convenient—until a 32B model swaps to SSD or decodes 35% slower than expected. Four hardware and math traps explain almost every sizing surprise on Apple Silicon:</p>
+    <ol><li><strong>Binned memory buses and the M3 Pro regression</strong>: Apple&#x27;s M3 Pro narrowed its memory bus to 192-bit (<code>150 GB/s</code>), making single-stream token decode slower than the older M2 Pro (<code>200 GB/s</code>). Similarly, binned <code>M3 Max (14c/30c GPU)</code> runs at <code>300 GB/s</code> (384-bit) while the full <code>M3 Max (16c/40c GPU)</code> runs at <code>400 GB/s</code> (512-bit), and binned <code>M4 Max (14c/32c GPU)</code> runs at <code>410 GB/s</code> vs <code>546 GB/s</code> on the full 16c/40c die.</li><li><strong>Naive <code>4.0 bpw</code> underestimates real GGUF weights by ~20%</strong>: In <code>llama.cpp</code> / MLX GGUF quantizations, embedding layers, output projection heads, and quantization block scales push effective <code>Q4_K_M</code> storage closer to <code>4.85 bpw</code> (not <code>4.0 bpw</code>). On a 32.5B parameter model like <code>Qwen2.5-32B</code>, that difference is <code>3.4 GB</code> of unexpected RAM.</li><li><strong>macOS Metal wired-memory caps trigger early OOM</strong>: Buying a <code>64 GB</code> Mac does not give Metal <code>64 GB</code> of GPU-allocatable memory. By default, macOS caps wired GPU memory at roughly <code>67%</code> on <code>&lt;= 24 GB</code> machines and <code>75%</code> on <code>&gt;= 32 GB</code> machines (<code>48 GB</code> usable on a <code>64 GB</code> system) unless you raise <code>sysctl iogpu.wired_limit_mb</code>.</li><li><strong>Non-uniform KV-cache geometries across modern models</strong>: <code>Qwen2.5-7B</code> uses <code>4</code> KV heads, <code>Phi-4-14B</code> uses <code>10</code> KV heads, and <code>Gemma-2-9B</code> uses <code>head_dim=256</code> with alternating 50% global / 50% sliding-window-4096 attention layers. Ignoring hybrid sliding-window attention overstates Gemma-2 KV memory by up to 2× at long context.</li></ol>
+    <h2>Step-by-step workflow</h2>
+    <p>Autoregressive token generation (batch size 1) is strictly <strong>memory-bandwidth bound</strong>: for every single token emitted, the GPU streams all active model weights plus the active KV cache across unified memory. You can compute an exact, zero-guesswork roofline in pure Python:</p>
+    <pre><code class="language-python">QUANT_BPW = {"Q4_K_M": 4.85, "Q5_K_M": 5.70, "Q6_K": 6.56, "Q8_0": 8.50, "FP16": 16.0}
+
+def roofline_estimate(bandwidth_gbs: float, params_b: float, layers: int,
+                      kv_heads: int, head_dim: int, ctx: int,
+                      quant: str = "Q4_K_M", kv_bytes: float = 2.0,
+                      hybrid_swa_4096: bool = False) -&gt; dict:
+    weights_gb = params_b * (QUANT_BPW[quant] / 8.0)
+    if hybrid_swa_4096:
+        g_layers = layers // 2
+        s_layers = layers - g_layers
+        kv_gb = (2 * kv_heads * head_dim * kv_bytes * (g_layers * ctx + s_layers * min(ctx, 4096))) / 1e9
+    else:
+        kv_gb = (2 * layers * kv_heads * head_dim * kv_bytes * ctx) / 1e9
+    active_gb = weights_gb + kv_gb
+    ceiling = bandwidth_gbs / active_gb
+    return {
+        "weights_gb": round(weights_gb, 2),
+        "kv_cache_gb": round(kv_gb, 2),
+        "roofline_tok_s": round(ceiling, 1),
+        "typical_range_tok_s": (round(ceiling * 0.65, 1), round(ceiling * 0.80, 1)),
+    }</code></pre>
+    <h3>Checking macOS usable GPU headroom</h3>
+    <p>Before downloading a 40 GB GGUF file, verify both OS headroom and the Metal wired-memory ceiling:</p>
+    <pre><code class="language-python">def usable_gpu_gb(ram_gb: int, os_reserve_gb: float = 4.0) -&gt; float:
+    wired_ratio = 0.67 if ram_gb &lt;= 24 else 0.75
+    return max(0.0, min(ram_gb - os_reserve_gb, ram_gb * wired_ratio))</code></pre>
+    <h2>Common pitfalls &amp; edge cases</h2>
+    <ul><li><strong>Confusing decimal GB with GiB</strong>: Apple publishes memory bandwidth in decimal <code>GB/s</code> (<code>10^9 B/s</code>). Computing <code>weights_gb</code> and <code>kv_cache_gb</code> in matching decimal GB (<code>10^9 B</code>) keeps the dimensional ratio <code>GB/s / GB = tok/s</code> exact.</li><li><strong>Assuming 100% bus utilization</strong>: Real <code>llama.cpp</code> and MLX Metal kernels typically achieve <code>65%–80%</code> of theoretical memory bandwidth during single-stream decode due to dequantization compute, attention overhead, and cache misses. Always plan around the realized band, not the 100% ceiling.</li><li><strong>Invalid hardware pairings</strong>: Not every RAM size ships on every chip (e.g., <code>M4 Max 14c/32c</code> is <code>36 GB</code> only; <code>M3 Ultra</code> ships in <code>96 / 256 / 512 GB</code>; there is no <code>M4 Ultra</code>).</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>Use the <strong>Interactive Apple Silicon LLM Sizing Calculator</strong> to explore all <strong>17 verified Apple Silicon SKUs</strong> and <strong>14 published open-weight LLM profiles</strong>, toggle <code>FP16</code> vs <code>Q8_0</code> KV-cache precision, and inspect <code>FITS</code> / <code>TIGHT</code> / <code>OOM</code> status instantly in your browser.</p>
+    <p>You can download the complete <strong>$0.00 Free Open Dataset &amp; Python CLI Kit</strong> (Gumroad, GitHub Release, and Kaggle Datasets), including identical canonical <code>apple_silicon_specs.csv</code>/<code>.json</code> and <code>llm_arch_profiles.csv</code>/<code>.json</code> files, <code>llm_sizing_cli.py</code> (<code>estimate</code>, <code>matrix --format md|csv|json</code>, <code>validate</code>), <code>METHODOLOGY.md</code>, and <code>test_llm_sizing.py</code>.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</strong><div style="font-size:13px;color:#94a3b8;">Free / Pay What You Want ($0+) — Downloadable bundle included</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://huuluan.gumroad.com/l/show-hn-open-dataset-of-real-world-llm-performan-439" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Get Bundle (.zip)</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">DevKnife Offline Workbench &amp; Secret-Safe Batch CLI</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">seo_blog &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/unlocking-svg-styling-control-with-css-linked-pa-352/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">CSS-Linked SVG Icon &amp; Multi-Tone Sprite Pack (32 SVGs + CLI)</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
