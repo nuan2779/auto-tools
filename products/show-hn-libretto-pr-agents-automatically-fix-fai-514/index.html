@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playwright Flaky Selector Auditor &amp; Auto-Heal CLI Kit</title>
+  <meta name="description" content="Audit flaky Playwright selectors offline, verify ARIA getByRole and getByTestId uniqueness against a DOM snapshot, and export SARIF 2.1.0 CI reports without sending code to external LLMs.">
+  <meta property="og:title" content="Playwright Flaky Selector Auditor & Auto-Heal CLI Kit">
+  <meta property="og:description" content="Single-snippet Playwright flakiness & DOM healing sandbox + $7 Pro offline CLI kit (JS/TS + Python, SARIF 2.1.0, safe patching).">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --bg: #080c16;
+      --surface: #0f172a;
+      --surface-2: #172238;
+      --border: #253452;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --high: #f87171;
+      --med: #fbbf24;
+      --low: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top left, #10203d 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+    header.hero {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(23, 34, 56, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 28px;
+      margin-bottom: 22px;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 2.5vw, 2.15rem); line-height: 1.2; }
+    .sub { margin: 0; color: var(--muted); font-size: 0.96rem; }
+    .pro-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .pro-item {
+      background: rgba(8, 12, 22, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .pro-item strong { display: block; font-size: 0.92rem; color: #f8fafc; }
+    .pro-item span { font-size: 0.78rem; color: var(--muted); }
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 1.02rem; }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      background: #040812;
+      color: #bae6fd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      border-color: #38bdf8;
+      color: #03111f;
+      font-weight: 700;
+    }
+    .status-text { font-size: 0.84rem; color: var(--low); margin-left: auto; }
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .metric-card span { display: block; font-size: 0.76rem; color: var(--muted); }
+    .metric-card strong { font-size: 1.35rem; color: #f8fafc; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .sev { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .sev-high { background: rgba(248, 113, 113, 0.16); color: var(--high); border: 1px solid rgba(248, 113, 113, 0.35); }
+    .sev-medium { background: rgba(251, 191, 36, 0.16); color: var(--med); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .sev-low { background: rgba(52, 211, 153, 0.16); color: var(--low); border: 1px solid rgba(52, 211, 153, 0.35); }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    pre {
+      background: #040812;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      color: #a5f3fc;
+      margin: 10px 0 0;
+    }
+    .split-results {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 920px) {
+      header.hero, .editor-grid, .split-results, .metrics-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/blog/show-hn-libretto-pr-agents-automatically-fix-fai-514/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://buy.polar.sh/polar_cl_jRdIaCHzeh73pMUVtsza5SYk3N0AoiYwnINre1D71aA" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="container">
+    <header class="hero">
+      <div>
+        <span class="badge">100% Offline · Zero External LLM Calls · JS/TS + Python</span>
+        <h1>Playwright Flaky Selector Auditor &amp; Auto-Heal CLI Kit</h1>
+        <p class="sub">
+          Inspect brittle CSS/XPath selectors and <code>waitForTimeout</code> calls in this free single-snippet
+          browser sandbox. Upgrade to the $7.00 Pro CLI Kit on Polar.sh for recursive repo scanning
+          (JS/TS + Playwright Python), SARIF 2.1.0 GitHub Code Scanning, two-stage DOM healing, and safe
+          <code>--apply</code> patching with <code>.bak</code> backups.
+        </p>
+      </div>
+      <div class="pro-grid">
+        <div class="pro-item"><strong>pw_audit.py</strong><span>Multi-file JS/TS + Python CLI</span></div>
+        <div class="pro-item"><strong>trace_diff.py</strong><span>Exact + Fuzzy DOM Healing</span></div>
+        <div class="pro-item"><strong>SARIF 2.1.0 + CI</strong><span>GitHub Actions workflow</span></div>
+        <div class="pro-item"><strong>capture_dom_on_fail.ts</strong><span>Auto-dump DOM on test fail</span></div>
+      </div>
+    </header>
+
+    <div class="editor-grid">
+      <div class="panel">
+        <h2>1. Paste Single Playwright Snippet (JS / TS)</h2>
+        <textarea id="specInput" aria-label="Playwright test snippet">// Commented line is ignored: page.waitForTimeout(3000)
+test('checkout flow', async ({ page }) => {
+  await page
+    .locator(
+      'div.actions > button:nth-child(2)'
+    )
+    .click();
+  await page.frameLocator('#pay').locator('button.css-1x2y3z').click();
+  await page.locator('#customer-email').fill('buyer@example.com');
+  await page.locator('button').nth(1).click();
+  await page.waitForTimeout(1500);
+});</textarea>
+      </div>
+      <div class="panel">
+        <h2>2. Paste Target DOM Snapshot (<code>page.content()</code>)</h2>
+        <textarea id="domInput" aria-label="HTML DOM snapshot">&lt;main id="checkout-app"&gt;
+  &lt;form class="checkout-form"&gt;
+    &lt;label for="customer-email"&gt;Work Email&lt;/label&gt;
+    &lt;input id="customer-email" type="email" placeholder="alex@acme.dev" data-testid="email-input"&gt;
+    &lt;div class="actions css-9x8k2m"&gt;
+      &lt;button type="button" class="btn-secondary"&gt;Save&lt;/button&gt;
+      &lt;button type="button" class="btn-primary css-1x2y3z" data-testid="complete-checkout"&gt;Complete Order &amp;amp; Pay&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;button type="button" class="btn-ghost"&gt;Save&lt;/button&gt;
+  &lt;/form&gt;
+&lt;/main&gt;</textarea>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="btn btn-primary" onclick="runSnippetAudit()">Analyze &amp; Heal Snippet</button>
+      <button type="button" class="btn" onclick="loadBrokenHashDemo()">Load Broken-Hash Demo</button>
+      <button type="button" class="btn" onclick="exportMarkdownReport()">Export Markdown Report</button>
+      <button type="button" class="btn" onclick="exportJsonReport()">Export JSON Summary</button>
+      <span class="status-text" id="auditStatus">Analyzed snippet: 6 finding(s), 3 unique DOM heal(s).</span>
+    </div>
+
+    <div class="metrics-bar">
+      <div class="metric-card"><span>Total Findings</span><strong id="metricTotal">6</strong></div>
+      <div class="metric-card"><span>High Severity</span><strong id="metricHigh">2</strong></div>
+      <div class="metric-card"><span>DOM-Verified Heals</span><strong id="metricHealed">3</strong></div>
+      <div class="metric-card"><span>Flakiness Score</span><strong id="metricScore">84 / 100</strong></div>
+    </div>
+
+    <div class="split-results">
+      <div class="panel">
+        <h2>Audit Findings &amp; DOM Uniqueness Check</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Rule</th>
+              <th>Line</th>
+              <th>Issue</th>
+              <th>Recommended Replacement</th>
+            </tr>
+          </thead>
+          <tbody id="findingsBody">
+            <tr>
+              <td><span class="sev sev-high">PW003</span></td>
+              <td>4</td>
+              <td><code>div.actions &gt; button:nth-child(2)</code></td>
+              <td><code>page.getByTestId('complete-checkout')</code> <small style="color:var(--muted)">(unique: 1 match)</small></td>
+            </tr>
+            <tr>
+              <td><span class="sev sev-medium">PW004</span></td>
+              <td>8</td>
+              <td><code>button.css-1x2y3z</code></td>
+              <td><code>page.frameLocator('#pay').getByTestId('complete-checkout')</code> <small style="color:var(--muted)">(unique: 1 match)</small></td>
+            </tr>
+            <tr>
+              <td><span class="sev sev-medium">PW006</span></td>
+              <td>9</td>
+              <td><code>#customer-email</code></td>
+              <td><code>page.getByTestId('email-input')</code> <small style="color:var(--muted)">(unique: 1 match)</small></td>
+            </tr>
+            <tr>
+              <td><span class="sev sev-medium">PW006</span></td>
+              <td>10</td>
+              <td><code>button</code></td>
+              <td><code>page.getByRole('button', { name: 'Save', exact: true })</code> <small style="color:var(--muted)">(ambiguous: 2 matches)</small></td>
+            </tr>
+            <tr>
+              <td><span class="sev sev-medium">PW005</span></td>
+              <td>10</td>
+              <td><code>Chained .nth()</code></td>
+              <td><code>Filter by accessible name or .filter({ hasText: '...' })</code> <small style="color:var(--muted)">(positional chain)</small></td>
+            </tr>
+            <tr>
+              <td><span class="sev sev-high">PW001</span></td>
+              <td>11</td>
+              <td><code>Hardcoded .waitForTimeout()</code></td>
+              <td><code>await expect(locator).toBeVisible()</code> <small style="color:var(--muted)">(auto-retry assertion)</small></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Suggested Patch Diff &amp; Export Output</h2>
+        <pre id="patchPreview">--- a/snippet.spec.ts
++++ b/snippet.spec.ts
+-  page.locator( 'div.actions &gt; button:nth-child(2)' )
++  page.getByTestId('complete-checkout')
+-  page.frameLocator('#pay').locator('button.css-1x2y3z')
++  page.frameLocator('#pay').getByTestId('complete-checkout')
+-  page.locator('#customer-email')
++  page.getByTestId('email-input')</pre>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>Pro CLI Pack ($7.00 Private Polar.sh Bundle)</h2>
+      <p style="margin:0 0 8px;color:var(--muted);font-size:0.9rem;">
+        Full bundle adds recursive repository scanning, Playwright-Python support (<code>get_by_role</code>),
+        SARIF 2.1.0 GitHub Code Scanning, <code>capture_dom_on_fail.ts</code>, and safe <code>--apply</code> patching:
+      </p>
+      <pre>python pw_audit.py tests/ --dom test-results/dom-snapshots/checkout.html --format sarif --out playwright-audit.sarif
+python trace_diff.py --dom sample_dom.html --selector "button.btn-legacy-checkout-hash" --hint "Complete Order"</pre>
+    </section>
+  </div>
+
+  <script>
+    function maskCommentsJs(text) {
+      const chars = text.split("");
+      const n = chars.length;
+      let i = 0;
+      while (i < n) {
+        const ch = text[i];
+        if (ch === '"' || ch === "'" || ch === "`") {
+          const q = ch;
+          i += 1;
+          while (i < n) {
+            if (text[i] === "\\") { i += 2; continue; }
+            if (text[i] === q) { i += 1; break; }
+            i += 1;
+          }
+          continue;
+        }
+        if (text.slice(i, i + 2) === "//") {
+          while (i < n && text[i] !== "\n") { chars[i] = " "; i += 1; }
+          continue;
+        }
+        if (text.slice(i, i + 2) === "/*") {
+          chars[i] = " "; chars[i + 1] = " "; i += 2;
+          while (i < n && text.slice(i, i + 2) !== "*/") {
+            if (chars[i] !== "\n") chars[i] = " ";
+            i += 1;
+          }
+          if (i + 1 < n) { chars[i] = " "; chars[i + 1] = " "; i += 2; }
+          continue;
+        }
+        i += 1;
+      }
+      return chars.join("");
+    }
+
+    function findMatchingParen(masked, openIdx) {
+      let depth = 0;
+      for (let i = openIdx; i < masked.length; i++) {
+        const ch = masked[i];
+        if (ch === '"' || ch === "'" || ch === "`") {
+          const q = ch;
+          i += 1;
+          while (i < masked.length) {
+            if (masked[i] === "\\") { i += 2; continue; }
+            if (masked[i] === q) break;
+            i += 1;
+          }
+          continue;
+        }
+        if (ch === "(") depth += 1;
+        else if (ch === ")") {
+          depth -= 1;
+          if (depth === 0) return i;
+        }
+      }
+      return -1;
+    }
+
+    function extractReceiverChain(masked, dotPos) {
+      const start = Math.max(0, dotPos - 240);
+      let i = dotPos - 1;
+      let pDepth = 0;
+      let bDepth = 0;
+      let quote = null;
+      while (i >= start) {
+        const ch = masked[i];
+        if (quote) {
+          if (ch === quote && (i === 0 || masked[i - 1] !== "\\")) quote = null;
+          i -= 1;
+          continue;
+        }
+        if (ch === '"' || ch === "'" || ch === "`") { quote = ch; i -= 1; continue; }
+        if (ch === ")") pDepth += 1;
+        else if (ch === "(") { if (pDepth === 0) break; pDepth -= 1; }
+        else if (ch === "]") bDepth += 1;
+        else if (ch === "[") { if (bDepth === 0) break; bDepth -= 1; }
+        else if (pDepth === 0 && bDepth === 0 && ";={},".includes(ch)) break;
+        else if (pDepth === 0 && bDepth === 0 && ch === "\n") {
+          const after = masked.slice(i + 1, dotPos).trimStart();
+          const before = masked.slice(start, i).trimEnd();
+          if (!after.startsWith(".") && !before.endsWith(".")) break;
+        }
+        i -= 1;
+      }
+      let seg = masked.slice(i + 1, dotPos).trim();
+      seg = seg.replace(/^\s*(?:await|return|const|let|var)\b[^A-Za-z0-9_$]*/, "");
+      seg = seg.replace(/\s*\.\s*/g, ".").replace(/\s+/g, " ").replace(/^\.+/, "").trim();
+      return seg || "page";
+    }
+
+    function getAccessibleName(el, doc) {
+      if (el.getAttribute("aria-label")) return el.getAttribute("aria-label").trim();
+      const lblBy = (el.getAttribute("aria-labelledby") || "").trim();
+      if (lblBy && doc) {
+        const parts = lblBy.split(/\s+/).map((id) => doc.getElementById(id)).filter(Boolean).map((n) => (n.textContent || "").trim()).filter(Boolean);
+        if (parts.length) return parts.join(" ");
+      }
+      if (el.id && doc) {
+        const lbl = doc.querySelector('label[for="' + el.id.replace(/"/g, '\\"') + '"]');
+        if (lbl) return (lbl.textContent || "").replace(/\s+/g, " ").trim();
+      }
+      const parentLbl = el.closest ? el.closest("label") : null;
+      if (parentLbl) return (parentLbl.textContent || "").replace(/\s+/g, " ").trim();
+      if (el.tagName === "INPUT" && ["submit", "button", "reset"].includes((el.type || "").toLowerCase()) && el.value) {
+        return el.value.trim();
+      }
+      return (el.textContent || "").replace(/\s+/g, " ").trim();
+    }
+
+    function inferRole(el) {
+      const explicit = (el.getAttribute("role") || "").trim().toLowerCase();
+      if (explicit) return explicit;
+      const tag = el.tagName.toLowerCase();
+      if (tag === "button") return "button";
+      if (tag === "a" && el.hasAttribute("href")) return "link";
+      if (tag === "textarea") return "textbox";
+      if (tag === "select") return "combobox";
+      if (/^h[1-6]$/.test(tag)) return "heading";
+      if (tag === "input") {
+        const t = (el.getAttribute("type") || "text").toLowerCase();
+        if (["submit", "button", "reset"].includes(t)) return "button";
+        if (t === "checkbox") return "checkbox";
+        if (t === "radio") return "radio";
+        if (t === "password") return "";
+        return "textbox";
+      }
+      return "";
+    }
+
+    function resolveDomCandidate(selector, domHtml) {
+      if (typeof DOMParser === "undefined" || !domHtml.trim()) {
+        return { stage: "no_dom", locator: "getByRole(...)", note: "Paste DOM for verification", unique: false };
+      }
+      const doc = new DOMParser().parseFromString(domHtml, "text/html");
+      let el = null;
+      let stage = "exact_match";
+      try {
+        if (!selector.startsWith("//") && !selector.startsWith("xpath=")) {
+          el = doc.querySelector(selector);
+        }
+      } catch (_) {}
+
+      if (!el) {
+        stage = "fuzzy_heal";
+        const tokens = (selector.replace(/\b(?:css|sc)-[A-Za-z0-9_-]+\b/g, " ").match(/[A-Za-z]{3,}/g) || [])
+          .map((t) => t.toLowerCase())
+          .filter((t) => !["div", "span", "button", "input", "form", "btn", "nth", "child"].includes(t));
+        const candidates = Array.from(doc.querySelectorAll("button,a[href],input,select,textarea,[data-testid],[role]"));
+        let bestScore = 0;
+        for (const cand of candidates) {
+          const blob = [getAccessibleName(cand, doc), cand.getAttribute("data-testid") || "", cand.id || "", cand.className || ""].join(" ").toLowerCase();
+          let score = 0;
+          for (const tok of tokens) { if (blob.includes(tok)) score += 1; }
+          if (cand.hasAttribute("data-testid")) score += 0.4;
+          if (score > bestScore) { bestScore = score; el = cand; }
+        }
+      }
+
+      if (!el) return { stage: "unresolved", locator: "getByRole(...)", note: "No matching element in DOM", unique: false };
+
+      const testid = el.getAttribute("data-testid");
+      if (testid) {
+        const count = doc.querySelectorAll('[data-testid="' + testid.replace(/"/g, '\\"') + '"]').length;
+        return {
+          stage: stage,
+          locator: "getByTestId('" + testid + "')",
+          unique: count === 1,
+          note: count === 1 ? "unique: 1 match" : "ambiguous: " + count + " matches"
+        };
+      }
+      const role = inferRole(el);
+      const name = getAccessibleName(el, doc);
+      if (role && name) {
+        const matches = Array.from(doc.querySelectorAll("*")).filter((n) => inferRole(n) === role && getAccessibleName(n, doc) === name).length;
+        return {
+          stage: stage,
+          locator: "getByRole('" + role + "', { name: '" + name.replace(/'/g, "\\'") + "'" + (matches > 1 ? ", exact: true" : "") + " })",
+          unique: matches === 1,
+          note: matches === 1 ? "unique: 1 match" : "ambiguous: " + matches + " matches"
+        };
+      }
+      return { stage: stage, locator: "getByText('" + name.replace(/'/g, "\\'") + "')", unique: false, note: "text fallback" };
+    }
+
+    function analyzeSnippet(specText, domHtml) {
+      const masked = maskCommentsJs(specText || "");
+      const findings = [];
+      const lineOf = (idx) => specText.slice(0, idx).split("\n").length;
+
+      let m;
+      const waitRe = /\.waitForTimeout\s*\(/g;
+      while ((m = waitRe.exec(masked)) !== null) {
+        findings.push({
+          rule: "PW001",
+          severity: "high",
+          line: lineOf(m.index),
+          issue: "Hardcoded .waitForTimeout()",
+          suggestion: "await expect(locator).toBeVisible()",
+          note: "auto-retry assertion",
+          healed: false
+        });
+      }
+
+      const locRe = /\.locator\s*\(/g;
+      while ((m = locRe.exec(masked)) !== null) {
+        const openIdx = m.index + m[0].length - 1;
+        const closeIdx = findMatchingParen(masked, openIdx);
+        if (closeIdx === -1) continue;
+        const inner = specText.slice(openIdx + 1, closeIdx).trim();
+        const sm = inner.match(/^(['"`])([\s\S]*?)\1$/);
+        if (!sm) continue;
+        const sel = sm[2];
+        const receiver = extractReceiverChain(masked, m.index);
+        let rule = "PW006", sev = "medium";
+        if (/^(?:xpath=|\/\/)/.test(sel)) { rule = "PW002"; sev = "high"; }
+        else if (/:(?:nth-child|nth-of-type|first-child|last-child)\b/.test(sel)) { rule = "PW003"; sev = "high"; }
+        else if (/\.(?:css|sc|jss|emotion)-[A-Za-z0-9_-]{3,}/.test(sel) || (sel.match(/>/g) || []).length >= 2) { rule = "PW004"; sev = "medium"; }
+        const domRes = resolveDomCandidate(sel, domHtml || "");
+        findings.push({
+          rule: rule,
+          severity: sev,
+          line: lineOf(m.index),
+          issue: sel,
+          original: specText.slice(m.index, closeIdx + 1).replace(/\s+/g, " "),
+          receiver: receiver,
+          suggestion: receiver + "." + domRes.locator,
+          note: domRes.note + (domRes.stage === "fuzzy_heal" ? " [fuzzy]" : ""),
+          healed: domRes.unique
+        });
+      }
+
+      const nthRe = /\.(nth|first|last)\s*\(/g;
+      while ((m = nthRe.exec(masked)) !== null) {
+        findings.push({
+          rule: "PW005",
+          severity: "medium",
+          line: lineOf(m.index),
+          issue: "Chained ." + m[1] + "()",
+          suggestion: "Filter by accessible name or .filter({ hasText: '...' })",
+          note: "positional chain",
+          healed: false
+        });
+      }
+
+      const expRe = /expect\s*\(/g;
+      while ((m = expRe.exec(masked)) !== null) {
+        const openIdx = m.index + m[0].length - 1;
+        const closeIdx = findMatchingParen(masked, openIdx);
+        if (closeIdx === -1) continue;
+        const innerExp = masked.slice(openIdx + 1, closeIdx).trim();
+        if (/^await\s+[\s\S]+\.(?:isVisible|textContent|innerText)\s*\(\s*\)$/.test(innerExp)) {
+          findings.push({
+            rule: "PW007",
+            severity: "low",
+            line: lineOf(m.index),
+            issue: "Imperative assertion inside expect()",
+            suggestion: "await expect(locator).toBeVisible() / toHaveText(...)",
+            note: "auto-retry assertion",
+            healed: false
+          });
+        }
+      }
+
+      findings.sort((a, b) => a.line - b.line);
+      return findings;
+    }
+
+    let lastAnalysis = [];
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function runSnippetAudit() {
+      const spec = document.getElementById("specInput").value;
+      const domHtml = document.getElementById("domInput").value;
+      const findings = analyzeSnippet(spec, domHtml);
+      lastAnalysis = findings;
+
+      const high = findings.filter((f) => f.severity === "high").length;
+      const healed = findings.filter((f) => f.healed).length;
+      const score = Math.min(100, high * 22 + (findings.length - high) * 10);
+
+      document.getElementById("metricTotal").textContent = String(findings.length);
+      document.getElementById("metricHigh").textContent = String(high);
+      document.getElementById("metricHealed").textContent = String(healed);
+      document.getElementById("metricScore").textContent = score + " / 100";
+
+      const tbody = document.getElementById("findingsBody");
+      if (!findings.length) {
+        tbody.innerHTML = '<tr><td colspan="4">No brittle Playwright patterns found in this snippet.</td></tr>';
+      } else {
+        tbody.innerHTML = findings.map((f) => {
+          const sevCls = f.severity === "high" ? "sev-high" : (f.severity === "medium" ? "sev-medium" : "sev-low");
+          return "<tr><td><span class=\"sev " + sevCls + "\">" + escHtml(f.rule) + "</span></td>"
+            + "<td>" + f.line + "</td>"
+            + "<td><code>" + escHtml(f.issue) + "</code></td>"
+            + "<td><code>" + escHtml(f.suggestion) + "</code> <small style=\"color:var(--muted)\">(" + escHtml(f.note) + ")</small></td></tr>";
+        }).join("");
+      }
+
+      const diffLines = ["--- a/snippet.spec.ts", "+++ b/snippet.spec.ts"];
+      findings.filter((f) => f.original && f.healed).forEach((f) => {
+        diffLines.push("-  " + f.receiver + f.original);
+        diffLines.push("+  " + f.suggestion);
+      });
+      document.getElementById("patchPreview").textContent = diffLines.length > 2
+        ? diffLines.join("\n")
+        : "# No unique DOM-verified .locator() replacements generated yet.";
+      document.getElementById("auditStatus").textContent = "Analyzed snippet: " + findings.length + " finding(s), " + healed + " unique DOM heal(s).";
+    }
+
+    function loadBrokenHashDemo() {
+      document.getElementById("specInput").value = [
+        "// Broken legacy hash selector that no longer exists in DOM:",
+        "test('heals renamed button hash', async ({ page }) => {",
+        "  await page.locator('button.btn-legacy-checkout-hash').click();",
+        "  await page.locator('input.email-old').fill('dev@acme.dev');",
+        "});"
+      ].join("\n");
+      runSnippetAudit();
+    }
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportMarkdownReport() {
+      if (!lastAnalysis.length) runSnippetAudit();
+      const escMd = (s) => String(s).replace(/\|/g, "\\|");
+      const lines = ["# Playwright Single-Snippet Audit", "", "| Rule | Line | Issue | Suggestion |", "|---|---|---|---|"];
+      lastAnalysis.forEach((f) => {
+        lines.push("| " + escMd(f.rule) + " | " + f.line + " | `" + escMd(f.issue) + "` | `" + escMd(f.suggestion) + "` (" + escMd(f.note) + ") |");
+      });
+      const md = lines.join("\n");
+      document.getElementById("patchPreview").textContent = md;
+      triggerDownload("playwright-snippet-audit.md", md, "text/markdown;charset=utf-8");
+      document.getElementById("auditStatus").textContent = "Exported playwright-snippet-audit.md";
+    }
+
+    function exportJsonReport() {
+      if (!lastAnalysis.length) runSnippetAudit();
+      const payload = JSON.stringify({ total_findings: lastAnalysis.length, findings: lastAnalysis }, null, 2);
+      document.getElementById("patchPreview").textContent = payload;
+      triggerDownload("playwright-snippet-audit.json", payload, "application/json;charset=utf-8");
+      document.getElementById("auditStatus").textContent = "Exported playwright-snippet-audit.json";
+    }
+
+    if (typeof document !== "undefined") {
+      runSnippetAudit();
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Playwright Flaky Selector Auditor &amp; Auto-Heal CLI Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_jRdIaCHzeh73pMUVtsza5SYk3N0AoiYwnINre1D71aA" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-i-made-an-ai-tool-to-create-customizable-438/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">DevKnife Offline Workbench &amp; Secret-Safe Batch CLI</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
