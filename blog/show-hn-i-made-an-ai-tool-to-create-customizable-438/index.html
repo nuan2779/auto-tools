@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="24 layered 3D isometric vector icons with pure-CSS keyframe layers and a zero-dependency Python batch animator &amp; sprite compiler CLI." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/show-hn-i-made-an-ai-tool-to-create-customizable-438/" />
+  <meta property="og:title" content="3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)" />
+  <meta property="og:description" content="24 layered 3D isometric vector icons with pure-CSS keyframe layers and a zero-dependency Python batch animator &amp; sprite compiler CLI." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/show-hn-i-made-an-ai-tool-to-create-customizable-438/" />
+  <title>3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI) — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)", "description": "24 layered 3D isometric vector icons with pure-CSS keyframe layers and a zero-dependency Python batch animator \u0026 sprite compiler CLI.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/show-hn-i-made-an-ai-tool-to-create-customizable-438/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/products/show-hn-i-made-an-ai-tool-to-create-customizable-438/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://buy.polar.sh/polar_cl_dJU9XvwsLiSgj93iDGhgqVNJ23Toyy9zV1cdk3rUTcW" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)</h1>
+    <p class="lead">24 layered 3D isometric vector icons with pure-CSS keyframe layers and a zero-dependency Python batch animator &amp; sprite compiler CLI.</p>
+    <p>Developers love crisp 3D isometric icons in architecture diagrams, SaaS hero grids, and observability dashboards, yet most teams end up shipping 50KB+ Lottie players or wrestling with flat 2D icons wrapped in broken CSS transforms. Pure-CSS animated SVGs solve the payload problem, but they break in subtle ways as soon as you embed more than one icon on a page.</p>
+    <h2>Why this problem wastes time</h2>
+    <p>Two failure modes trip up almost every DIY animated SVG setup:</p>
+    <ol><li><strong>Global SVG <code>&lt;defs&gt;</code> and <code>@keyframes</code> collisions.</strong> Inline SVGs live inside the same HTML document scope. If <code>cloud-cube.svg</code> and <code>neural-core.svg</code> both define <code>&lt;linearGradient id=&quot;grad-top&quot;&gt;</code> or <code>@keyframes kf-float</code>, the second icon silently overwrites the first. Worse, if you conditionally unmount the first icon in React or Vue, the remaining icon loses its gradient fill and turns black.</li><li><strong>Rotating isometric lighting upside down.</strong> Wrapping an entire isometric cube in <code>transform: rotate(360deg)</code> spins the light-blue top highlight to the bottom and flips the ground shadow overhead. Real isometric motion requires separating semantic <code>&lt;g&gt;</code> layers (<code>iso-shadow</code>, <code>iso-base</code>, <code>iso-float</code>, <code>iso-accent</code>, <code>iso-orbit</code>) so floating lifts the subject while shrinking its ground shadow, and rotational motion only spins internal orbital rings or dials.</li></ol>
+    <h2>Step-by-step workflow</h2>
+    <p>A clean pure-CSS isometric icon pipeline follows three deterministic steps:</p>
+    <ol><li><strong>Separate semantic geometry into <code>&lt;g&gt;</code> groups</strong> inside a consistent <code>viewBox=&quot;0 0 128 128&quot;</code> 30-degree isometric coordinate grid.</li><li><strong>Namespace every <code>&lt;defs&gt;</code> ID, class name, and <code>@keyframes</code> name per icon slug</strong> before inserting inline <code>&lt;style&gt;</code> tags.</li><li><strong>Always emit <code>@media (prefers-reduced-motion: reduce)</code></strong> and avoid <code>&gt;</code> child combinators inside <code>&lt;style&gt;</code> so XML serializers do not escape them into <code>&amp;gt;</code>.</li></ol>
+    <p>Here is a standalone Python 3 snippet using only the standard library that namespaces <code>&lt;defs&gt;</code> IDs, rewrites <code>url(#...)</code> references, and injects a collision-safe floating + shadow animation:</p>
+    <pre><code class="language-python">import re
+import xml.etree.ElementTree as ET
+
+SVG_NS = "http://www.w3.org/2000/svg"
+ET.register_namespace("", SVG_NS)
+
+
+def namespace_and_animate_svg(raw_svg: str, slug: str, duration_sec: float = 2.0) -&gt; str:
+    root = ET.fromstring(raw_svg.strip())
+    prefix = f"iso-{slug}"
+    id_map = {}
+
+    for elem in root.iter():
+        if "id" in elem.attrib:
+            old_id = elem.attrib["id"]
+            new_id = f"{prefix}-{old_id}"
+            id_map[old_id] = new_id
+            elem.attrib["id"] = new_id
+        cls = elem.attrib.get("class", "")
+        if cls:
+            elem.attrib["class"] = " ".join(
+                f"{prefix}-{c[4:]}" if c.startswith("iso-") else c for c in cls.split()
+            )
+
+    ref_re = re.compile(r"url\(\s*#([A-Za-z_][A-Za-z0-9_.:-]*)\s*\)")
+    for elem in root.iter():
+        for k, v in list(elem.attrib.items()):
+            if "url(#" in v:
+                elem.attrib[k] = ref_re.sub(
+                    lambda m: f"url(#{id_map.get(m.group(1), m.group(1))})", v
+                )
+
+    css = "\n".join([
+        f"@keyframes {prefix}-kf-float {{ 0%, 100% {{ transform: translateY(0px); }} 50% {{ transform: translateY(-4.5px); }} }}",
+        f"@keyframes {prefix}-kf-shadow {{ 0%, 100% {{ transform: scale(1); opacity: 0.34; }} 50% {{ transform: scale(0.86); opacity: 0.18; }} }}",
+        f".{prefix}-float {{ transform-box: fill-box; transform-origin: center; animation: {prefix}-kf-float {duration_sec}s ease-in-out infinite; }}",
+        f".{prefix}-shadow {{ transform-box: fill-box; transform-origin: center; animation: {prefix}-kf-shadow {duration_sec}s ease-in-out infinite; }}",
+        f"@media (prefers-reduced-motion: reduce) {{ .{prefix}-float, .{prefix}-shadow {{ animation: none; }} }}",
+    ])
+    style_el = ET.Element(f"{{{SVG_NS}}}style")
+    style_el.text = css
+    root.insert(0, style_el)
+    return ET.tostring(root, encoding="unicode")</code></pre>
+    <h2>Common pitfalls &amp; edge cases</h2>
+    <ul><li><strong>Duplicate <code>xmlns</code> or <code>ns0:</code> prefixes:</strong> Always call <code>ET.register_namespace(&quot;&quot;, &quot;http://www.w3.org/2000/svg&quot;)</code> before serializing and avoid adding a second <code>xmlns</code> attribute manually, or <code>ET.fromstring</code> will fail with <code>duplicate attribute</code>.</li><li><strong>Shorthand vs 6-digit hex replacement:</strong> When batch-recoloring palettes, normalize <code>#rgb</code> to <code>#rrggbb</code> and match with a hex boundary (<code>(?![0-9a-fA-F])</code>) across both presentation attributes (<code>fill</code>, <code>stroke</code>, <code>stop-color</code>) and inline <code>style=&quot;...&quot;</code> properties.</li><li><strong>Comma-separated <code>viewBox</code> and missing dimensions:</strong> Real exports from design tools often contain <code>viewBox=&quot;0, 0, 120, 80&quot;</code> or omit <code>viewBox</code> entirely while setting <code>width=&quot;64px&quot; height=&quot;48px&quot;</code>. Split <code>viewBox</code> on <code>[\s,]+</code>, infer it from numeric dimensions when absent, and include <code>preserveAspectRatio=&quot;xMidYMid meet&quot;</code> when resizing.</li><li><strong>Untrusted SVG sanitization:</strong> Reject <code>&lt;!DOCTYPE</code>, <code>&lt;!ENTITY</code>, <code>&lt;script&gt;</code>, <code>on*</code> event attributes, and <code>javascript:</code> URIs before processing external SVGs.</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>You can test the <strong>Free Browser Studio</strong> right on the product page to customize 6 sample isometric 3D icons live—switching between <code>Cyber Cyan</code>, <code>Emerald Mint</code>, <code>Amber Forge</code>, <code>Violet Neon</code>, and <code>Monochrome Slate</code> palettes, adjusting stroke weight, cycle speed, and export size, and copying collision-safe animated SVG or CSS keyframes instantly.</p>
+    <p>When you need the complete architecture set and automated build-pipeline tooling, the <strong>Pro Offline Bundle</strong> includes all <strong>24 layered isometric SVG icons</strong> across Cloud &amp; Infra, AI &amp; Data, DevTools &amp; API, and Fintech &amp; Security, <code>tokens.json</code>, and <code>svg_animator.py</code>—giving you batch <code>animate</code>, <code>&lt;symbol&gt;</code> <code>sprite</code> compilation with hoisted <code>&lt;defs&gt;</code>, and <code>audit</code> commands offline with zero external dependencies.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-i-made-an-ai-tool-to-create-customizable-438/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_dJU9XvwsLiSgj93iDGhgqVNJ23Toyy9zV1cdk3rUTcW" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">DevKnife Offline Workbench &amp; Secret-Safe Batch CLI</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">seo_blog &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>

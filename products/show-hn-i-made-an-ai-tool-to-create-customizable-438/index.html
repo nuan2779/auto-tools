@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)</title>
+  <meta name="description" content="24 hand-crafted 30-degree isometric 3D vector SVG icons with pure-CSS keyframe animation layers and a zero-dependency Python batch animator & sprite compiler CLI.">
+  <meta property="og:title" content="3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)">
+  <meta property="og:description" content="Customize 6 free 3D isometric animated SVG icons live in-browser, or grab all 24 icons + svg_animator.py CLI on Polar.sh.">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #162033;
+      --border: #23324d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #0f1f3d 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+    header.hero {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: center;
+      padding: 28px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(22, 32, 51, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 10px; font-size: clamp(1.55rem, 2.7vw, 2.2rem); line-height: 1.2; }
+    .sub { margin: 0 0 16px; color: var(--muted); font-size: 0.98rem; }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .stat-box {
+      background: rgba(7, 11, 20, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat-box strong { display: block; font-size: 1.05rem; color: #f8fafc; }
+    .stat-box span { font-size: 0.8rem; color: var(--muted); }
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .panel h2 { margin: 0 0 14px; font-size: 1.05rem; color: #f8fafc; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    select, input[type="range"], input[type="color"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    input[type="color"] { height: 38px; padding: 3px; cursor: pointer; }
+    input[type="range"] { padding: 0; accent-color: var(--accent); }
+    .color-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .anim-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      border-color: #22d3ee;
+      color: #03111f;
+      font-weight: 700;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 170px;
+      background: radial-gradient(circle at center, rgba(34, 211, 238, 0.08), rgba(7, 11, 20, 0.85));
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      margin-bottom: 12px;
+      padding: 14px;
+    }
+    .status-msg { min-height: 20px; font-size: 0.82rem; color: var(--ok); margin: 8px 0 0; }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      background: #040811;
+      color: #bae6fd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      resize: vertical;
+      margin-top: 10px;
+    }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+    .icon-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .icon-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .icon-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .icon-card.pro-locked { cursor: default; opacity: 0.88; background: rgba(15, 23, 42, 0.78); }
+    .icon-card.pro-locked:hover { transform: none; border-color: #334155; }
+    .card-title { font-size: 0.86rem; font-weight: 700; color: #f8fafc; }
+    .card-meta { font-size: 0.72rem; color: var(--muted); }
+    .pill-free { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(52, 211, 153, 0.16); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .pill-pro { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(251, 191, 36, 0.14); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .cli-box {
+      margin-top: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .cli-box pre {
+      margin: 10px 0 0;
+      padding: 14px;
+      background: #040811;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      color: #7dd3fc;
+    }
+    @media (max-width: 900px) {
+      header.hero, .studio-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/blog/show-hn-i-made-an-ai-tool-to-create-customizable-438/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://buy.polar.sh/polar_cl_dJU9XvwsLiSgj93iDGhgqVNJ23Toyy9zV1cdk3rUTcW" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="container">
+    <header class="hero">
+      <div>
+        <span class="badge">Zero-JS Pure-CSS Isometric SVGs · 24 Icons + Python CLI</span>
+        <h1>3D Isometric Animated SVG Icon Pack</h1>
+        <p class="sub">
+          Built on a 30-degree isometric grid with 3-plane shading and semantic animation layers
+          (<code>iso-shadow</code>, <code>iso-float</code>, <code>iso-accent</code>, <code>iso-orbit</code>).
+          Customize and export 6 free sample icons right here, or unlock all 24 icons + the batch
+          <code>svg_animator.py</code> CLI &amp; sprite compiler on Polar.sh ($7 one-time).
+        </p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box"><strong>6 Free Live Samples</strong><span>Full SVG + CSS download</span></div>
+        <div class="stat-box"><strong>24 Pro Icons (.zip)</strong><span>Cloud, AI, DevTools &amp; Security</span></div>
+        <div class="stat-box"><strong>Collision-Safe IDs</strong><span>Per-icon defs &amp; @keyframes</span></div>
+        <div class="stat-box"><strong>Python 3 CLI</strong><span>Batch recolor, resize &amp; sprite</span></div>
+      </div>
+    </header>
+
+    <div class="studio-grid">
+      <aside class="panel">
+        <h2>Live Icon Customizer</h2>
+        <div class="stage" id="activeStage" aria-live="polite">
+          <svg id="activePreviewPlaceholder" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="96" height="96" role="img" aria-label="Cloud Cube">
+            <style>
+              @keyframes iso-active-kf-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4.5px); } }
+              @keyframes iso-active-kf-shadow { 0%, 100% { transform: scale(1); opacity: 0.34; } 50% { transform: scale(0.86); opacity: 0.18; } }
+              .iso-active-float { transform-box: fill-box; transform-origin: center; animation: iso-active-kf-float 2s ease-in-out infinite; }
+              .iso-active-shadow { transform-box: fill-box; transform-origin: center; animation: iso-active-kf-shadow 2s ease-in-out infinite; }
+            </style>
+            <defs>
+              <linearGradient id="iso-active-grad-top" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="100%" stop-color="#38bdf8"/>
+              </linearGradient>
+              <linearGradient id="iso-active-grad-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="100%" stop-color="#22d3ee"/>
+              </linearGradient>
+            </defs>
+            <g class="iso-active-shadow"><ellipse cx="64" cy="96.0" rx="30" ry="14" fill="#020617" opacity="0.32"/></g>
+            <g class="iso-active-base"><polygon points="25.89,76.0 64.0,98.0 64.0,88.0 25.89,66.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="102.11,76.0 64.0,98.0 64.0,88.0 102.11,66.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,44.0 102.11,66.0 64.0,88.0 25.89,66.0" fill="url(#iso-active-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+            <g class="iso-active-float"><polygon points="36.29,60.0 64.0,76.0 64.0,50.0 36.29,34.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="91.71,60.0 64.0,76.0 64.0,50.0 91.71,34.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,18.0 91.71,34.0 64.0,50.0 36.29,34.0" fill="url(#iso-active-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/>
+              <g class="iso-active-accent"><polygon points="51.88,34.0 64.0,41.0 64.0,33.0 51.88,26.0" fill="#22d3ee" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="76.12,34.0 64.0,41.0 64.0,33.0 76.12,26.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,19.0 76.12,26.0 64.0,33.0 51.88,26.0" fill="url(#iso-active-grad-accent)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+              <g class="iso-active-orbit"><ellipse cx="64.0" cy="26.0" rx="20" ry="10" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="8 6"/></g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="control-group">
+          <label for="paletteSelect">Palette Preset</label>
+          <select id="paletteSelect" onchange="applyPresetPalette(this.value)">
+            <option value="cyber-cyan">Cyber Cyan</option>
+            <option value="emerald-mint">Emerald Mint</option>
+            <option value="amber-forge">Amber Forge</option>
+            <option value="violet-neon">Violet Neon</option>
+            <option value="monochrome-slate">Monochrome Slate</option>
+          </select>
+        </div>
+
+        <div class="control-group color-row">
+          <div>
+            <label for="accentPicker">Accent</label>
+            <input type="color" id="accentPicker" value="#22d3ee" oninput="renderStudio()">
+          </div>
+          <div>
+            <label for="rimPicker">Rim Stroke</label>
+            <input type="color" id="rimPicker" value="#0f172a" oninput="renderStudio()">
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Animation Mode</label>
+          <div class="anim-pills">
+            <button type="button" class="btn active" data-anim="float" onclick="setAnimMode('float')">Float</button>
+            <button type="button" class="btn" data-anim="pulse" onclick="setAnimMode('pulse')">Pulse</button>
+            <button type="button" class="btn" data-anim="tilt" onclick="setAnimMode('tilt')">Tilt</button>
+            <button type="button" class="btn" data-anim="orbit" onclick="setAnimMode('orbit')">Orbit</button>
+            <button type="button" class="btn" data-anim="none" onclick="setAnimMode('none')">Static</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="strokeRange">Stroke Width <span id="strokeVal">2.0px</span></label>
+          <input type="range" id="strokeRange" min="1.2" max="3.2" step="0.2" value="2.0" oninput="renderStudio()">
+        </div>
+
+        <div class="control-group">
+          <label for="speedRange">Animation Cycle <span id="speedVal">2.0s</span></label>
+          <input type="range" id="speedRange" min="0.8" max="3.6" step="0.2" value="2.0" oninput="renderStudio()">
+        </div>
+
+        <div class="control-group">
+          <label for="sizeRange">Export Size <span id="sizeVal">96px</span></label>
+          <input type="range" id="sizeRange" min="48" max="128" step="8" value="96" oninput="renderStudio()">
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="copyAnimatedSvg()">Copy Animated SVG</button>
+          <button type="button" class="btn" onclick="downloadSampleSvg()">Download Sample SVG</button>
+          <button type="button" class="btn" onclick="copyCssKeyframes()">Copy CSS Keyframes</button>
+        </div>
+        <p class="status-msg" id="copyStatus"></p>
+
+        <label for="svgCodePreview" style="display:block;font-size:0.78rem;color:var(--muted);margin-top:10px;">
+          Namespaced Output Preview (Ready to Paste Inline)
+        </label>
+        <textarea id="svgCodePreview" readonly aria-label="Namespaced Animated SVG Code Preview">&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="96" height="96" role="img" aria-label="Cloud Cube"&gt;
+  &lt;style&gt;
+    @keyframes iso-01-cloud-cube-kf-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4.5px); } }
+    .iso-01-cloud-cube-float { transform-box: fill-box; transform-origin: center; animation: iso-01-cloud-cube-kf-float 2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .iso-01-cloud-cube-float { animation: none; } }
+  &lt;/style&gt;
+  &lt;!-- Live customized SVG updates here when you tweak controls or select any of the 6 free icons --&gt;
+&lt;/svg&gt;</textarea>
+      </aside>
+
+      <main class="panel">
+        <h2>Icon Catalog (6 Interactive Samples + 18 Pro Pack)</h2>
+        <div class="filter-bar">
+          <button type="button" class="btn active" data-cat="all" onclick="filterCategory('all')">All (24)</button>
+          <button type="button" class="btn" data-cat="free" onclick="filterCategory('free')">Free Samples (6)</button>
+          <button type="button" class="btn" data-cat="Cloud & Infra" onclick="filterCategory('Cloud & Infra')">Cloud &amp; Infra (7)</button>
+          <button type="button" class="btn" data-cat="AI & Data" onclick="filterCategory('AI & Data')">AI &amp; Data (8)</button>
+          <button type="button" class="btn" data-cat="DevTools & API" onclick="filterCategory('DevTools & API')">DevTools &amp; API (5)</button>
+          <button type="button" class="btn" data-cat="Fintech & Security" onclick="filterCategory('Fintech & Security')">Fintech &amp; Security (4)</button>
+        </div>
+
+        <div class="gallery-grid" id="iconGrid">
+          <!-- 6 Pre-rendered Free Sample Isometric SVGs (Static HTML parity + Live Customizer) -->
+          <div class="icon-card selected" data-slug="01-cloud-cube" data-cat="Cloud & Infra" data-tier="free" onclick="selectSampleIcon('01-cloud-cube')">
+            <span class="pill-free">FREE SAMPLE</span>
+            <div class="card-svg-slot" data-slot="01-cloud-cube">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="84" height="84" role="img" aria-label="Cloud Cube">
+                <defs>
+                  <linearGradient id="iso-01-cloud-cube-grad-top" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+                  <linearGradient id="iso-01-cloud-cube-grad-accent" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+                </defs>
+                <g class="iso-shadow"><ellipse cx="64" cy="96.0" rx="30" ry="14" fill="#020617" opacity="0.32"/></g>
+                <g class="iso-base"><polygon points="25.89,76.0 64.0,98.0 64.0,88.0 25.89,66.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="102.11,76.0 64.0,98.0 64.0,88.0 102.11,66.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,44.0 102.11,66.0 64.0,88.0 25.89,66.0" fill="url(#iso-01-cloud-cube-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                <g class="iso-float"><polygon points="36.29,60.0 64.0,76.0 64.0,50.0 36.29,34.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="91.71,60.0 64.0,76.0 64.0,50.0 91.71,34.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,18.0 91.71,34.0 64.0,50.0 36.29,34.0" fill="url(#iso-01-cloud-cube-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/>
+                  <g class="iso-accent"><polygon points="51.88,34.0 64.0,41.0 64.0,33.0 51.88,26.0" fill="#22d3ee" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="76.12,34.0 64.0,41.0 64.0,33.0 76.12,26.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,19.0 76.12,26.0 64.0,33.0 51.88,26.0" fill="url(#iso-01-cloud-cube-grad-accent)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                  <g class="iso-orbit"><ellipse cx="64.0" cy="26.0" rx="20" ry="10" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="8 6"/></g>
+                </g>
+              </svg>
+            </div>
+            <div class="card-title">01 · Cloud Cube</div>
+            <div class="card-meta">Cloud &amp; Infra · 5 layers</div>
+          </div>
+
+          <div class="icon-card" data-slug="02-neural-core" data-cat="AI & Data" data-tier="free" onclick="selectSampleIcon('02-neural-core')">
+            <span class="pill-free">FREE SAMPLE</span>
+            <div class="card-svg-slot" data-slot="02-neural-core">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="84" height="84" role="img" aria-label="Neural Core">
+                <defs>
+                  <linearGradient id="iso-02-neural-core-grad-top" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+                  <linearGradient id="iso-02-neural-core-grad-accent" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+                </defs>
+                <g class="iso-shadow"><ellipse cx="64" cy="96.0" rx="28" ry="13" fill="#020617" opacity="0.32"/></g>
+                <g class="iso-base"><polygon points="22.43,74.0 64.0,98.0 64.0,90.0 22.43,66.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="105.57,74.0 64.0,98.0 64.0,90.0 105.57,66.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,42.0 105.57,66.0 64.0,90.0 22.43,66.0" fill="url(#iso-02-neural-core-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="36.29,60.0 41.48,63.0 41.48,59.0 36.29,56.0" fill="#22d3ee" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="48.41,59.0 41.48,63.0 41.48,59.0 48.41,55.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="43.22,52.0 48.41,55.0 41.48,59.0 36.29,56.0" fill="url(#iso-02-neural-core-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="79.59,85.0 84.78,88.0 84.78,84.0 79.59,81.0" fill="#22d3ee" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="91.71,84.0 84.78,88.0 84.78,84.0 91.71,80.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="86.52,77.0 91.71,80.0 84.78,84.0 79.59,81.0" fill="url(#iso-02-neural-core-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                <g class="iso-float"><polygon points="39.75,62.0 64.0,76.0 64.0,54.0 39.75,40.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="88.25,62.0 64.0,76.0 64.0,54.0 88.25,40.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,26.0 88.25,40.0 64.0,54.0 39.75,40.0" fill="url(#iso-02-neural-core-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/>
+                  <g class="iso-accent"><polygon points="53.61,40.0 64.0,46.0 64.0,34.0 53.61,28.0" fill="#22d3ee" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="74.39,40.0 64.0,46.0 64.0,34.0 74.39,28.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,22.0 74.39,28.0 64.0,34.0 53.61,28.0" fill="url(#iso-02-neural-core-grad-accent)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                  <g class="iso-orbit"><circle cx="64" cy="38" r="22" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="10 6"/><circle cx="86" cy="38" r="3.5" fill="#e0f2fe" stroke="#0f172a" stroke-width="1.8"/></g>
+                </g>
+              </svg>
+            </div>
+            <div class="card-title">02 · Neural Core</div>
+            <div class="card-meta">AI &amp; Data · 5 layers</div>
+          </div>
+
+          <div class="icon-card" data-slug="03-api-gateway" data-cat="DevTools & API" data-tier="free" onclick="selectSampleIcon('03-api-gateway')">
+            <span class="pill-free">FREE SAMPLE</span>
+            <div class="card-svg-slot" data-slot="03-api-gateway">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="84" height="84" role="img" aria-label="API Gateway">
+                <defs>
+                  <linearGradient id="iso-03-api-gateway-grad-top" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+                  <linearGradient id="iso-03-api-gateway-grad-accent" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+                </defs>
+                <g class="iso-shadow"><ellipse cx="64" cy="96.0" rx="32" ry="14" fill="#020617" opacity="0.32"/></g>
+                <g class="iso-base"><polygon points="25.89,70.0 70.93,96.0 70.93,88.0 25.89,62.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="102.11,78.0 70.93,96.0 70.93,88.0 102.11,70.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="57.07,44.0 102.11,70.0 70.93,88.0 25.89,62.0" fill="url(#iso-03-api-gateway-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                <g class="iso-float"><polygon points="32.82,62.0 43.22,68.0 43.22,36.0 32.82,30.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="67.46,54.0 43.22,68.0 43.22,36.0 67.46,22.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="57.07,16.0 67.46,22.0 43.22,36.0 32.82,30.0" fill="url(#iso-03-api-gateway-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="60.54,78.0 70.93,84.0 70.93,52.0 60.54,46.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="95.18,70.0 70.93,84.0 70.93,52.0 95.18,38.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="84.78,32.0 95.18,38.0 70.93,52.0 60.54,46.0" fill="url(#iso-03-api-gateway-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="32.82,30.0 70.93,52.0 70.93,44.0 32.82,22.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="95.18,38.0 70.93,52.0 70.93,44.0 95.18,30.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="57.07,8.0 95.18,30.0 70.93,44.0 32.82,22.0" fill="url(#iso-03-api-gateway-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/>
+                  <g class="iso-accent"><polygon points="53.61,60.0 64.0,66.0 64.0,52.0 53.61,46.0" fill="#22d3ee" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="74.39,60.0 64.0,66.0 64.0,52.0 74.39,46.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,40.0 74.39,46.0 64.0,52.0 53.61,46.0" fill="url(#iso-03-api-gateway-grad-accent)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                  <g class="iso-orbit"><circle cx="64" cy="54" r="10" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-dasharray="6 4"/></g>
+                </g>
+              </svg>
+            </div>
+            <div class="card-title">03 · API Gateway</div>
+            <div class="card-meta">DevTools &amp; API · 5 layers</div>
+          </div>
+
+          <div class="icon-card" data-slug="04-vault-shield" data-cat="Fintech & Security" data-tier="free" onclick="selectSampleIcon('04-vault-shield')">
+            <span class="pill-free">FREE SAMPLE</span>
+            <div class="card-svg-slot" data-slot="04-vault-shield">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="84" height="84" role="img" aria-label="Vault Shield">
+                <defs>
+                  <linearGradient id="iso-04-vault-shield-grad-top" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+                </defs>
+                <g class="iso-shadow"><ellipse cx="64" cy="96.0" rx="28" ry="13" fill="#020617" opacity="0.32"/></g>
+                <g class="iso-base"><polygon points="27.63,75.0 65.73,97.0 65.73,89.0 27.63,67.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="100.37,77.0 65.73,97.0 65.73,89.0 100.37,69.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="62.27,47.0 100.37,69.0 65.73,89.0 27.63,67.0" fill="url(#iso-04-vault-shield-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                <g class="iso-float"><polygon points="72.66,45.0 79.59,41.0 79.59,61.0 65.73,65.0 58.8,69.0 72.66,65.0" fill="#0284c7" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><polygon points="44.95,29.0 58.8,29.0 72.66,45.0 72.66,65.0 58.8,69.0 44.95,49.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><polygon points="44.95,29.0 58.8,29.0 72.66,45.0 79.59,41.0 65.73,25.0 51.88,25.0" fill="url(#iso-04-vault-shield-grad-top)" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+                  <g class="iso-accent"><circle cx="61" cy="49" r="6" fill="#22d3ee" stroke="#0f172a" stroke-width="2"/><rect x="59" y="54" width="4" height="8" rx="1" fill="#e0f2fe" stroke="#0f172a" stroke-width="1.6"/></g>
+                  <g class="iso-orbit"><ellipse cx="64.0" cy="24.0" rx="15" ry="7" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="7 5"/></g>
+                </g>
+              </svg>
+            </div>
+            <div class="card-title">04 · Vault Shield</div>
+            <div class="card-meta">Fintech &amp; Security · 5 layers</div>
+          </div>
+
+          <div class="icon-card" data-slug="05-stream-pipeline" data-cat="AI & Data" data-tier="free" onclick="selectSampleIcon('05-stream-pipeline')">
+            <span class="pill-free">FREE SAMPLE</span>
+            <div class="card-svg-slot" data-slot="05-stream-pipeline">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="84" height="84" role="img" aria-label="Stream Pipeline">
+                <defs>
+                  <linearGradient id="iso-05-stream-pipeline-grad-top" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+                  <linearGradient id="iso-05-stream-pipeline-grad-accent" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+                </defs>
+                <g class="iso-shadow"><ellipse cx="64" cy="96.0" rx="34" ry="14" fill="#020617" opacity="0.32"/></g>
+                <g class="iso-base"><polygon points="29.36,66.0 77.86,94.0 77.86,86.0 29.36,58.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="98.64,82.0 77.86,94.0 77.86,86.0 98.64,74.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="50.14,46.0 98.64,74.0 77.86,86.0 29.36,58.0" fill="url(#iso-05-stream-pipeline-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                <g class="iso-float"><polygon points="36.29,56.0 48.41,63.0 48.41,49.0 36.29,42.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="62.27,55.0 48.41,63.0 48.41,49.0 62.27,41.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="50.14,34.0 62.27,41.0 48.41,49.0 36.29,42.0" fill="url(#iso-05-stream-pipeline-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="51.88,65.0 64.0,72.0 64.0,50.0 51.88,43.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="77.86,64.0 64.0,72.0 64.0,50.0 77.86,42.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="65.73,35.0 77.86,42.0 64.0,50.0 51.88,43.0" fill="url(#iso-05-stream-pipeline-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="67.46,74.0 79.59,81.0 79.59,51.0 67.46,44.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="93.44,73.0 79.59,81.0 79.59,51.0 93.44,43.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="81.32,36.0 93.44,43.0 79.59,51.0 67.46,44.0" fill="url(#iso-05-stream-pipeline-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/>
+                  <g class="iso-accent"><polygon points="70.93,42.0 79.59,47.0 79.59,37.0 70.93,32.0" fill="#22d3ee" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="89.98,41.0 79.59,47.0 79.59,37.0 89.98,31.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="81.32,26.0 89.98,31.0 79.59,37.0 70.93,32.0" fill="url(#iso-05-stream-pipeline-grad-accent)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                  <g class="iso-orbit"><circle cx="64" cy="42" r="14" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 5"/></g>
+                </g>
+              </svg>
+            </div>
+            <div class="card-title">05 · Stream Pipeline</div>
+            <div class="card-meta">AI &amp; Data · 5 layers</div>
+          </div>
+
+          <div class="icon-card" data-slug="06-metric-prism" data-cat="DevTools & API" data-tier="free" onclick="selectSampleIcon('06-metric-prism')">
+            <span class="pill-free">FREE SAMPLE</span>
+            <div class="card-svg-slot" data-slot="06-metric-prism">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="84" height="84" role="img" aria-label="Metric Prism">
+                <defs>
+                  <linearGradient id="iso-06-metric-prism-grad-top" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+                  <linearGradient id="iso-06-metric-prism-grad-accent" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+                </defs>
+                <g class="iso-shadow"><ellipse cx="64" cy="96.0" rx="32" ry="14" fill="#020617" opacity="0.32"/></g>
+                <g class="iso-base"><polygon points="24.16,73.0 65.73,97.0 65.73,89.0 24.16,65.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="103.84,75.0 65.73,97.0 65.73,89.0 103.84,67.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="62.27,43.0 103.84,67.0 65.73,89.0 24.16,65.0" fill="url(#iso-06-metric-prism-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                <g class="iso-float"><polygon points="51.88,55.0 60.54,60.0 60.54,46.0 51.88,41.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="69.2,55.0 60.54,60.0 60.54,46.0 69.2,41.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="60.54,36.0 69.2,41.0 60.54,46.0 51.88,41.0" fill="url(#iso-06-metric-prism-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="64.0,62.0 72.66,67.0 72.66,43.0 64.0,38.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="81.32,62.0 72.66,67.0 72.66,43.0 81.32,38.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="72.66,33.0 81.32,38.0 72.66,43.0 64.0,38.0" fill="url(#iso-06-metric-prism-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="76.12,69.0 84.78,74.0 84.78,38.0 76.12,33.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="93.44,69.0 84.78,74.0 84.78,38.0 93.44,33.0" fill="#0284c7" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="84.78,28.0 93.44,33.0 84.78,38.0 76.12,33.0" fill="url(#iso-06-metric-prism-grad-top)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/>
+                  <g class="iso-accent"><polygon points="38.02,61.0 70.93,80.0 70.93,72.0 38.02,53.0" fill="#22d3ee" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="77.86,76.0 70.93,80.0 70.93,72.0 77.86,68.0" fill="#38bdf8" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/><polygon points="44.95,49.0 77.86,68.0 70.93,72.0 38.02,53.0" fill="url(#iso-06-metric-prism-grad-accent)" stroke="#0f172a" stroke-width="2.0" stroke-linejoin="round"/></g>
+                  <g class="iso-orbit"><ellipse cx="84.78" cy="27.0" rx="11" ry="5.5" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 4"/></g>
+                </g>
+              </svg>
+            </div>
+            <div class="card-title">06 · Metric Prism</div>
+            <div class="card-meta">DevTools &amp; API · 5 layers</div>
+          </div>
+
+          <!-- 18 Pro Pack Cards (Abstract wireframe lock placeholders only — zero paid SVG geometry exposed) -->
+          <div class="icon-card pro-locked" data-cat="Cloud & Infra" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">07 · K8s Cluster</div><div class="card-meta">Cloud &amp; Infra · 07-k8s-cluster.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="Cloud & Infra" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">08 · DB Cylinder Stack</div><div class="card-meta">Cloud &amp; Infra · 08-db-cylinder-stack.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="Cloud & Infra" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">09 · Edge Tower</div><div class="card-meta">Cloud &amp; Infra · 09-edge-tower.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="Cloud & Infra" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">10 · Webhook Relay</div><div class="card-meta">Cloud &amp; Infra · 10-webhook-relay.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="Cloud & Infra" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">11 · Container Crate</div><div class="card-meta">Cloud &amp; Infra · 11-container-crate.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="Cloud & Infra" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">12 · Load Balancer</div><div class="card-meta">Cloud &amp; Infra · 12-load-balancer.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="AI & Data" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">13 · Vector Index</div><div class="card-meta">AI &amp; Data · 13-vector-index.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="AI & Data" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">14 · GPU Tensor Rack</div><div class="card-meta">AI &amp; Data · 14-gpu-tensor-rack.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="AI & Data" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">15 · Agent Mesh</div><div class="card-meta">AI &amp; Data · 15-agent-mesh.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="AI & Data" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">16 · Prompt Router</div><div class="card-meta">AI &amp; Data · 16-prompt-router.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="AI & Data" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">17 · Token Ledger</div><div class="card-meta">AI &amp; Data · 17-token-ledger.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="AI & Data" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">18 · Eval Radar</div><div class="card-meta">AI &amp; Data · 18-eval-radar.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="DevTools & API" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">19 · Git Branch Cube</div><div class="card-meta">DevTools &amp; API · 19-git-branch-cube.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="DevTools & API" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">20 · Terminal Monolith</div><div class="card-meta">DevTools &amp; API · 20-terminal-monolith.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="DevTools & API" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">21 · CI Pipeline Gate</div><div class="card-meta">DevTools &amp; API · 21-ci-pipeline-gate.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="Fintech & Security" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">22 · Cold Storage Safe</div><div class="card-meta">Fintech &amp; Security · 22-cold-storage-safe.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="Fintech & Security" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">23 · Keycard Token</div><div class="card-meta">Fintech &amp; Security · 23-keycard-token.svg</div></div>
+          <div class="icon-card pro-locked" data-cat="Fintech & Security" data-tier="pro"><span class="pill-pro">PRO PACK</span><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,23 52,43 32,54 12,43 12,23" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="30" width="14" height="11" rx="2" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/><path d="M28 30v-3a4 4 0 0 1 8 0v3" fill="none" stroke="#fbbf24" stroke-width="1.6"/></svg><div class="card-title">24 · Payment Block</div><div class="card-meta">Fintech &amp; Security · 24-payment-block.svg</div></div>
+        </div>
+      </main>
+    </div>
+
+    <section class="cli-box">
+      <h2 style="margin:0 0 8px;">Pro Bundle CLI: Batch Recolor, Namespace &amp; Compile Sprites Offline</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.9rem;">
+        The $7.00 Polar.sh download includes all 24 raw isometric SVGs, <code>tokens.json</code>, and <code>svg_animator.py</code> (zero dependencies, Python 3.9+):
+      </p>
+      <pre>python svg_animator.py animate icons/ --out dist/icons --anim float --palette emerald-mint --size 64
+python svg_animator.py sprite icons/ --out dist/sprite.svg --css-out dist/animations.css --html-out dist/contact_sheet.html --anim orbit</pre>
+    </section>
+  </div>
+
+  <script>
+    const PALETTES = {
+      "cyber-cyan": { top: "#e0f2fe", left: "#38bdf8", right: "#0284c7", accent: "#22d3ee", rim: "#0f172a" },
+      "emerald-mint": { top: "#d1fae5", left: "#34d399", right: "#059669", accent: "#10b981", rim: "#064e3b" },
+      "amber-forge": { top: "#fef3c7", left: "#fbbf24", right: "#d97706", accent: "#f59e0b", rim: "#451a03" },
+      "violet-neon": { top: "#ede9fe", left: "#a78bfa", right: "#7c3aed", accent: "#c084fc", rim: "#2e1065" },
+      "monochrome-slate": { top: "#f8fafc", left: "#cbd5e1", right: "#475569", accent: "#94a3b8", rim: "#0f172a" }
+    };
+
+    const state = {
+      selectedSlug: "01-cloud-cube",
+      palette: "cyber-cyan",
+      anim: "float",
+      rawTemplates: {}
+    };
+
+    function captureInitialTemplates() {
+      if (typeof document === "undefined") return;
+      document.querySelectorAll(".card-svg-slot[data-slot]").forEach((slot) => {
+        const slug = slot.getAttribute("data-slot");
+        const svg = slot.querySelector("svg");
+        if (slug && svg) {
+          state.rawTemplates[slug] = svg.outerHTML;
+        }
+      });
+    }
+
+    function buildNamespacedCss(prefix, anim, speedSec) {
+      if (anim === "none") return "";
+      const dur = Math.max(0.3, Number(speedSec) || 2.0) + "s";
+      const rules = [];
+      if (anim === "float") {
+        rules.push("@keyframes " + prefix + "-kf-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4.5px); } }");
+        rules.push("@keyframes " + prefix + "-kf-shadow { 0%, 100% { transform: scale(1); opacity: 0.34; } 50% { transform: scale(0.86); opacity: 0.18; } }");
+        rules.push("." + prefix + "-float { transform-box: fill-box; transform-origin: center; animation: " + prefix + "-kf-float " + dur + " ease-in-out infinite; }");
+        rules.push("." + prefix + "-shadow { transform-box: fill-box; transform-origin: center; animation: " + prefix + "-kf-shadow " + dur + " ease-in-out infinite; }");
+      } else if (anim === "pulse") {
+        rules.push("@keyframes " + prefix + "-kf-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.72; transform: scale(1.05); } }");
+        rules.push("." + prefix + "-accent { transform-box: fill-box; transform-origin: center; animation: " + prefix + "-kf-pulse " + dur + " ease-in-out infinite; }");
+      } else if (anim === "tilt") {
+        rules.push("@keyframes " + prefix + "-kf-tilt { 0%, 100% { transform: rotate(0deg) translateY(0px); } 25% { transform: rotate(-2.5deg) translateY(-2px); } 75% { transform: rotate(2.5deg) translateY(-2px); } }");
+        rules.push("." + prefix + "-float { transform-box: fill-box; transform-origin: center; animation: " + prefix + "-kf-tilt " + dur + " ease-in-out infinite; }");
+      } else if (anim === "orbit") {
+        rules.push("@keyframes " + prefix + "-kf-orbit { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -28; } }");
+        rules.push("." + prefix + "-orbit { animation: " + prefix + "-kf-orbit " + dur + " linear infinite; }");
+      }
+      rules.push("@media (prefers-reduced-motion: reduce) { ." + prefix + "-float, ." + prefix + "-shadow, ." + prefix + "-accent, ." + prefix + "-orbit { animation: none; } }");
+      return rules.join("\n");
+    }
+
+    function customizeSvgMarkup(rawSvg, slug, opts) {
+      const prefix = "iso-" + slug;
+      const pal = PALETTES[opts.palette] || PALETTES["cyber-cyan"];
+      const accent = (opts.accent || pal.accent).toLowerCase();
+      const rim = (opts.rim || pal.rim).toLowerCase();
+      const stroke = String(opts.stroke || "2.0");
+      const size = String(opts.size || "96");
+
+      let out = rawSvg;
+      // Normalize semantic classes to per-icon prefix
+      out = out.replace(/class="iso-(shadow|base|float|accent|orbit)"/g, 'class="' + prefix + '-$1"');
+      // Apply palette & color replacements cleanly using hex boundary regex
+      const map = {
+        "#e0f2fe": pal.top,
+        "#38bdf8": pal.left,
+        "#0284c7": pal.right,
+        "#22d3ee": accent,
+        "#0f172a": rim
+      };
+      out = out.replace(/#(?:[0-9a-fA-F]{6})(?![0-9a-fA-F])/g, (m) => map[m.toLowerCase()] || m);
+      out = out.replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + stroke + '"');
+      out = out.replace(/width="[0-9.]+" height="[0-9.]+"/g, 'width="' + size + '" height="' + size + '"');
+
+      const css = buildNamespacedCss(prefix, opts.anim, opts.speed);
+      if (css) {
+        out = out.replace(/(<svg[^>]*>)/, '$1\n  <style>\n    ' + css.split("\n").join("\n    ") + "\n  </style>");
+      }
+      return { svg: out, css: css };
+    }
+
+    function currentOptions() {
+      return {
+        palette: state.palette,
+        accent: document.getElementById("accentPicker").value,
+        rim: document.getElementById("rimPicker").value,
+        stroke: document.getElementById("strokeRange").value,
+        speed: document.getElementById("speedRange").value,
+        size: document.getElementById("sizeRange").value,
+        anim: state.anim
+      };
+    }
+
+    function renderStudio() {
+      if (typeof document === "undefined") return;
+      const opts = currentOptions();
+      document.getElementById("strokeVal").textContent = opts.stroke + "px";
+      document.getElementById("speedVal").textContent = opts.speed + "s";
+      document.getElementById("sizeVal").textContent = opts.size + "px";
+
+      Object.keys(state.rawTemplates).forEach((slug) => {
+        const slot = document.querySelector('.card-svg-slot[data-slot="' + slug + '"]');
+        if (slot) {
+          const cardRes = customizeSvgMarkup(state.rawTemplates[slug], slug, { ...opts, size: 84 });
+          slot.innerHTML = cardRes.svg;
+        }
+      });
+
+      const activeRaw = state.rawTemplates[state.selectedSlug];
+      if (activeRaw) {
+        const res = customizeSvgMarkup(activeRaw, state.selectedSlug, opts);
+        document.getElementById("activeStage").innerHTML = res.svg;
+        document.getElementById("svgCodePreview").value = res.svg;
+      }
+    }
+
+    function applyPresetPalette(name) {
+      state.palette = name;
+      const pal = PALETTES[name];
+      if (pal && typeof document !== "undefined") {
+        document.getElementById("accentPicker").value = pal.accent;
+        document.getElementById("rimPicker").value = pal.rim;
+      }
+      renderStudio();
+    }
+
+    function setAnimMode(mode) {
+      state.anim = mode;
+      if (typeof document !== "undefined") {
+        document.querySelectorAll(".anim-pills .btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.getAttribute("data-anim") === mode);
+        });
+      }
+      renderStudio();
+    }
+
+    function selectSampleIcon(slug) {
+      state.selectedSlug = slug;
+      if (typeof document !== "undefined") {
+        document.querySelectorAll(".icon-card[data-slug]").forEach((card) => {
+          card.classList.toggle("selected", card.getAttribute("data-slug") === slug);
+        });
+      }
+      renderStudio();
+    }
+
+    function filterCategory(cat) {
+      if (typeof document === "undefined") return;
+      document.querySelectorAll(".filter-bar .btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-cat") === cat);
+      });
+      document.querySelectorAll("#iconGrid .icon-card").forEach((card) => {
+        const cardCat = card.getAttribute("data-cat");
+        const tier = card.getAttribute("data-tier");
+        const show = cat === "all" || (cat === "free" && tier === "free") || cardCat === cat;
+        card.style.display = show ? "flex" : "none";
+      });
+    }
+
+    async function copyTextWithFallback(text, statusLabel) {
+      const statusEl = document.getElementById("copyStatus");
+      try {
+        if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(text);
+          statusEl.textContent = statusLabel + " copied to clipboard.";
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) {
+          statusEl.textContent = statusLabel + " copied to clipboard.";
+          return true;
+        }
+      } catch (_) {}
+      const preview = document.getElementById("svgCodePreview");
+      preview.value = text;
+      preview.focus();
+      preview.select();
+      statusEl.textContent = statusLabel + " placed in preview box — press Ctrl+C to copy.";
+      return false;
+    }
+
+    function copyAnimatedSvg() {
+      const activeRaw = state.rawTemplates[state.selectedSlug];
+      if (!activeRaw) return;
+      const res = customizeSvgMarkup(activeRaw, state.selectedSlug, currentOptions());
+      copyTextWithFallback(res.svg, "Animated SVG (" + state.selectedSlug + ")");
+    }
+
+    function copyCssKeyframes() {
+      const opts = currentOptions();
+      const css = buildNamespacedCss("iso-" + state.selectedSlug, opts.anim, opts.speed) || "/* Animation mode is set to static (none) */";
+      copyTextWithFallback(css, "CSS keyframes");
+    }
+
+    function downloadSampleSvg() {
+      const activeRaw = state.rawTemplates[state.selectedSlug];
+      if (!activeRaw) return;
+      const res = customizeSvgMarkup(activeRaw, state.selectedSlug, currentOptions());
+      const blob = new Blob([res.svg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = state.selectedSlug + "-" + state.anim + ".svg";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById("copyStatus").textContent = "Downloaded " + a.download;
+    }
+
+    if (typeof document !== "undefined") {
+      captureInitialTemplates();
+      renderStudio();
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_dJU9XvwsLiSgj93iDGhgqVNJ23Toyy9zV1cdk3rUTcW" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-dailydev-in-30-free-developer-tools-no-l-437/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">DevKnife Offline Workbench &amp; Secret-Safe Batch CLI</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-keyfern-flat-rate-licensing-api-with-ed2-408/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">seo_blog &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Offline Signed License Leases: ECDSA Guide &amp; Verifier Kit</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
