@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Privacy-first browser JSON workbench plus zero-dependency Python CI schema-drift and NDJSON batch CLI." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/show-hn-json-tools-privacy-first-json-formatter--436/" />
+  <meta property="og:title" content="Local JSON Diff, TypeScript &amp; CSV Workbench" />
+  <meta property="og:description" content="Privacy-first browser JSON workbench plus zero-dependency Python CI schema-drift and NDJSON batch CLI." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/show-hn-json-tools-privacy-first-json-formatter--436/" />
+  <title>Local JSON Diff, TypeScript &amp; CSV Workbench — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Local JSON Diff, TypeScript \u0026 CSV Workbench", "description": "Privacy-first browser JSON workbench plus zero-dependency Python CI schema-drift and NDJSON batch CLI.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/show-hn-json-tools-privacy-first-json-formatter--436/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($5.00)</span> <a href="https://nuan2779.github.io/auto-tools/products/show-hn-json-tools-privacy-first-json-formatter--436/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://buy.polar.sh/polar_cl_tTC6ZYQnyPHjyhSDGX6ojIsnQLxAKgwnrZdiz0v1EXz" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($5.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>Local JSON Diff, TypeScript &amp; CSV Workbench</h1>
+    <p class="lead">Privacy-first browser JSON workbench plus zero-dependency Python CI schema-drift and NDJSON batch CLI.</p>
+    <p>Teams ship silent API regressions every week because standard diff tools either choke on volatile timestamps or ignore subtle JSON type changes. Pasting staging payloads containing customer emails or API keys into ad-hosted web formatters creates a second problem: leaking sensitive production data outside your machine.</p>
+    <h2>Why this problem wastes time</h2>
+    <p>Most ad-hoc JSON comparison scripts break on three real-world production edge cases:</p>
+    <ol><li><strong>Python&#x27;s <code>bool</code> is a subclass of <code>int</code></strong>: In Python, <code>True == 1</code> and <code>False == 0</code> both evaluate to <code>True</code>. If a backend serializer refactors <code>&quot;active&quot;: true</code> into <code>&quot;active&quot;: 1</code>, a naive <code>if left[k] == right[k]:</code> check passes silently while strict TypeScript or Swift clients crash at runtime.</li><li><strong>Volatile metadata noise</strong>: API payloads almost always contain <code>request_id</code>, <code>trace_id</code>, or <code>updated_at</code> timestamps. Without <code>--schema-only</code> or <code>--ignore-path</code> filters, every CI run reports false positives.</li><li><strong>Heterogeneous arrays and NDJSON truncation</strong>: Converting nested JSON logs to CSV fails when row 0 lacks optional keys present on row 200, or when a single malformed NDJSON line aborts an entire 50,000-line export.</li></ol>
+    <h2>Step-by-step workflow</h2>
+    <p>A zero-dependency CI check needs strict type inspection before equality comparison, plus bracket-safe JSONPath ignoring for volatile fields. Here is a standalone Python 3 snippet you can drop into any script or CI job:</p>
+    <pre><code class="language-python">import json
+
+
+def json_type(val):
+    if val is None:
+        return "null"
+    if isinstance(val, bool):
+        return "boolean"
+    if isinstance(val, (int, float)):
+        return "number"
+    if isinstance(val, str):
+        return "string"
+    if isinstance(val, list):
+        return "array"
+    return "object"
+
+
+def find_schema_drift(left, right, path="$", ignore=None):
+    ignore = ignore or set()
+    if path in ignore:
+        return []
+    tl, tr = json_type(left), json_type(right)
+    if tl != tr:
+        return [f"TYPE_CHANGED {path}: {tl} -&gt; {tr}"]
+    diffs = []
+    if tl == "object":
+        for key in sorted(set(left) | set(right)):
+            child = f"{path}.{key}"
+            if child in ignore:
+                continue
+            if key not in left:
+                diffs.append(f"ADDED {child} ({json_type(right[key])})")
+            elif key not in right:
+                diffs.append(f"REMOVED {child} ({json_type(left[key])})")
+            else:
+                diffs.extend(find_schema_drift(left[key], right[key], child, ignore))
+    elif tl == "array":
+        for idx, (a, b) in enumerate(zip(left, right)):
+            diffs.extend(find_schema_drift(a, b, f"{path}[{idx}]", ignore))
+    return diffs
+
+
+v1 = json.loads('{"active": true, "meta": {"updated_at": "2026-12-05"}}')
+v2 = json.loads('{"active": 1, "meta": {"updated_at": "2026-12-06"}}')
+print(find_schema_drift(v1, v2, ignore={"$.meta.updated_at"}))
+# Output: ['TYPE_CHANGED $.active: boolean -&gt; number']</code></pre>
+    <h2>Common pitfalls &amp; edge cases</h2>
+    <p>When rolling out JSON-to-TypeScript, CSV flattening, or JSONPath tools across engineering teams, watch out for four subtle failure modes:</p>
+    <ul><li><strong>Dotted keys vs nested objects</strong>: A literal key <code>&quot;user.name&quot;</code> and a nested object <code>{&quot;user&quot;: {&quot;name&quot;: &quot;...&quot;}}</code> collapse into the same CSV column name unless literal dots are escaped (<code>user\.name</code>) and clickable JSONPaths emit bracket notation (<code>$[&#x27;user.name&#x27;]</code>).</li><li><strong>Non-identifier TypeScript keys</strong>: Fields like <code>&quot;2fa&quot;</code> or <code>&quot;user-name&quot;</code> produce invalid TypeScript syntax unless quoted automatically, and missing keys across later array items must emit <code>?:</code> optional markers.</li><li><strong>CSV formula injection and multiline fields</strong>: Unquoted newlines inside <code>&quot;note&quot;</code> columns corrupt downstream spreadsheet imports, while leading <code>=</code>, <code>+</code>, <code>-</code>, or <code>@</code> characters can trigger spreadsheet formula evaluation unless escaped.</li><li><strong>Safari <code>JSON.parse</code> error messages</strong>: Unlike V8, Safari omits character byte offsets from <code>JSON.parse</code> exceptions, so browser validators need a bracket/quote scan fallback to keep line and column reporting accurate.</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>For quick one-off inspections, the <strong>Free Browser Sandbox</strong> formats JSON, computes structural diffs, generates TypeScript interfaces, flattens JSON to RFC-4180 CSV with <code>.csv</code> export, and provides a clickable JSONPath tree entirely inside your browser with zero uploads or external CDNs.</p>
+    <p>When you need automated pipeline enforcement, the <strong>Pro Offline Bundle (.zip + CLI)</strong> ships <code>json_workbench.py</code> (Python 3 stdlib only, zero <code>pip</code> or Node installs) with CI <code>--schema-only --exit-code</code>, <code>--ignore-path</code> wildcards, <code>--array-key</code> object matching, <code>--expected-headers</code> CSV contract checks, NDJSON <code>--errors-out</code> bad-line quarantine, five realistic test fixtures, a copy-paste GitHub Actions workflow, and a complete <code>unittest</code> suite.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-json-tools-privacy-first-json-formatter--436/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Local JSON Diff, TypeScript &amp; CSV Workbench</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_tTC6ZYQnyPHjyhSDGX6ojIsnQLxAKgwnrZdiz0v1EXz" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-libretto-pr-agents-automatically-fix-fai-514/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Playwright Flaky Selector Auditor &amp; Auto-Heal CLI Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-i-made-an-ai-tool-to-create-customizable-438/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>

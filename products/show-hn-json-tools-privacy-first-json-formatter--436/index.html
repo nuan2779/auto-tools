@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local JSON Diff, TypeScript &amp; CSV Workbench</title>
+  <meta name="description" content="Privacy-first client-side JSON formatter, structural differ, TypeScript interface generator, RFC-4180 CSV flattener, and clickable JSONPath finder. Zero uploads." />
+  <meta property="og:title" content="Local JSON Diff, TypeScript &amp; CSV Workbench" />
+  <meta property="og:description" content="Format, diff, convert JSON to TypeScript or RFC-4180 CSV, and inspect JSONPaths 100% locally in your browser." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131a2e;
+      --surface-2: #1b2440;
+      --border: #2a375e;
+      --text: #e6ecf8;
+      --muted: #98a6c7;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      margin: 0;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 4px 0 0;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(129,140,248,0.22));
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    button.action {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    button.action.primary {
+      background: var(--accent);
+      color: #06131f;
+      border-color: var(--accent);
+    }
+    button.action:hover { opacity: 0.92; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      gap: 14px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    textarea {
+      width: 100%;
+      min-height: 290px;
+      background: #090e1c;
+      color: #dbeafe;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    pre.out-box {
+      margin: 0;
+      background: #090e1c;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      min-height: 290px;
+      max-height: 460px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .status {
+      font-size: 0.84rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .status.ok { border-color: rgba(52,211,153,0.45); color: var(--ok); }
+    .status.err { border-color: rgba(248,113,113,0.5); color: var(--err); }
+    .hidden { display: none !important; }
+    .tree-box, .diff-box {
+      background: #090e1c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 290px;
+      max-height: 460px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 0.83rem;
+    }
+    .tree-row {
+      padding: 3px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .tree-row:hover { background: rgba(56,189,248,0.12); }
+    .diff-item {
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      border-left: 3px solid var(--accent);
+      background: rgba(255,255,255,0.03);
+    }
+    .diff-item.added { border-left-color: var(--ok); }
+    .diff-item.removed { border-left-color: var(--err); }
+    .diff-item.type_changed { border-left-color: var(--warn); }
+    .compare-grid {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      font-size: 1.05rem;
+      margin: 0 0 8px;
+    }
+    .card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    label.inline {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($5.00)</span> <a href="https://nuan2779.github.io/auto-tools/blog/show-hn-json-tools-privacy-first-json-formatter--436/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://buy.polar.sh/polar_cl_tTC6ZYQnyPHjyhSDGX6ojIsnQLxAKgwnrZdiz0v1EXz" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($5.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Local JSON Diff, TypeScript &amp; CSV Workbench</h1>
+        <p class="sub">100% client-side JSON formatter, structural differ, TypeScript interface generator, RFC-4180 CSV flattener, and JSONPath finder. Nothing leaves your browser.</p>
+      </div>
+      <span class="badge">Zero Telemetry &bull; Offline Ready</span>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="format" onclick="switchTab('format')">Format &amp; Validate</button>
+      <button class="tab-btn" data-tab="diff" onclick="switchTab('diff')">Structural Diff</button>
+      <button class="tab-btn" data-tab="ts" onclick="switchTab('ts')">JSON &rarr; TypeScript</button>
+      <button class="tab-btn" data-tab="csv" onclick="switchTab('csv')">JSON &rarr; CSV</button>
+      <button class="tab-btn" data-tab="path" onclick="switchTab('path')">JSONPath Finder</button>
+    </div>
+
+    <div class="toolbar">
+      <button class="action primary" onclick="runActiveTool()">Run Active Tool</button>
+      <button class="action" onclick="loadExample()">Load Example</button>
+      <button class="action" onclick="minifyInput()">Minify</button>
+      <button class="action" onclick="copyOutput()">Copy Output</button>
+      <button class="action" id="btn-download-csv" onclick="downloadCsv()">Download .csv</button>
+      <label class="inline"><input type="checkbox" id="opt-sort-keys" /> Sort Keys</label>
+      <label class="inline"><input type="checkbox" id="opt-schema-only" /> Diff Schema Only</label>
+    </div>
+
+    <div id="status-bar" class="status ok">Ready. Sample payload loaded locally — edit or paste JSON to process offline.</div>
+
+    <div class="grid" style="margin-top: 12px;">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title" id="left-label">Input JSON (Left / Primary)</span>
+          <span class="badge" id="json-stats">Valid JSON</span>
+        </div>
+        <textarea id="json-input" spellcheck="false" aria-label="Primary JSON Input">{
+  "service": "orders-api",
+  "active": true,
+  "user.name": "Ada Lovelace",
+  "meta": {
+    "request_id": "req_01J9A",
+    "updated_at": "2026-12-05T08:00:00Z"
+  },
+  "items": [
+    {
+      "id": 101,
+      "sku": "PRO-CLI",
+      "price_usd": 5.0,
+      "tags": ["json", "ci"],
+      "discount": null
+    },
+    {
+      "id": 102,
+      "sku": "TEAM-PACK",
+      "price_usd": 19.0,
+      "tags": ["csv"],
+      "2fa": true
+    }
+  ]
+}</textarea>
+
+        <div id="diff-right-wrap" class="hidden">
+          <div class="panel-head" style="margin: 8px 0 6px;">
+            <span class="panel-title">Right JSON (Comparison Target)</span>
+          </div>
+          <textarea id="diff-right-input" spellcheck="false" aria-label="Comparison JSON Input" style="min-height: 200px;">{
+  "service": "orders-api",
+  "active": 1,
+  "user.name": "Ada Lovelace",
+  "meta": {
+    "request_id": "req_99Z1B",
+    "updated_at": "2026-12-06T09:15:00Z"
+  },
+  "items": [
+    {
+      "id": 101,
+      "sku": "PRO-CLI",
+      "price_usd": 5.0,
+      "tags": ["json", "ci"],
+      "discount": null
+    },
+    {
+      "id": 102,
+      "sku": "TEAM-PACK",
+      "price_usd": 19.0,
+      "tags": ["csv"],
+      "2fa": false,
+      "region": "eu-west"
+    }
+  ]
+}</textarea>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title" id="output-title">Formatted Output</span>
+          <span class="badge" id="copied-path-badge">$</span>
+        </div>
+
+        <pre id="output-preview" class="out-box">{
+  "service": "orders-api",
+  "active": true,
+  "user.name": "Ada Lovelace",
+  "meta": {
+    "request_id": "req_01J9A",
+    "updated_at": "2026-12-05T08:00:00Z"
+  },
+  "items": [
+    {
+      "id": 101,
+      "sku": "PRO-CLI",
+      "price_usd": 5,
+      "tags": [
+        "json",
+        "ci"
+      ],
+      "discount": null
+    },
+    {
+      "id": 102,
+      "sku": "TEAM-PACK",
+      "price_usd": 19,
+      "tags": [
+        "csv"
+      ],
+      "2fa": true
+    }
+  ]
+}</pre>
+
+        <div id="diff-view" class="diff-box hidden"></div>
+        <div id="tree-view" class="tree-box hidden"></div>
+      </div>
+    </div>
+
+    <section class="compare-grid" aria-label="Free Browser Demo vs Pro Offline CLI">
+      <div class="card">
+        <h2>Free Browser Sandbox (This Page)</h2>
+        <ul>
+          <li>Pretty-print, minify, sort keys, and locate syntax errors by line &amp; column</li>
+          <li>Structural JSON diff with strict boolean vs number type checks</li>
+          <li>TypeScript interface generator with optionality &amp; quoted keys</li>
+          <li>RFC-4180 CSV flattener with heterogeneous row union headers</li>
+          <li>Clickable JSONPath finder outputting bracket-safe paths (e.g. <code>$['user.name']</code>)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Pro Offline CLI &amp; CI Kit ($5.00 via Polar.sh)</h2>
+        <ul>
+          <li>Zero-dependency Python 3 CLI (<code>json_workbench.py</code>) — no Node or <code>jq</code> needed</li>
+          <li>CI drift gates: <code>diff --schema-only --ignore-path "$.meta.*" --array-key id --exit-code</code></li>
+          <li>NDJSON batch processor with UTF-8 BOM handling &amp; <code>--errors-out</code> bad-line quarantine</li>
+          <li>Strict <code>csv --expected-headers</code> pipeline contract validation &amp; formula escaping</li>
+          <li>Includes 5 realistic <code>presets/</code> fixtures, <code>.github/workflows/json-check.yml</code>, and <code>unittest</code> suite</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let activeTab = "format";
+    let lastCsvText = "";
+    let lastOutputText = "";
+
+    const SAMPLE_LEFT = document.getElementById("json-input").value;
+    const SAMPLE_RIGHT = document.getElementById("diff-right-input").value;
+
+    function setStatus(ok, msg) {
+      const bar = document.getElementById("status-bar");
+      bar.className = ok ? "status ok" : "status err";
+      bar.textContent = msg;
+    }
+
+    function computeLineCol(raw, pos) {
+      const sliced = raw.slice(0, Math.max(0, pos));
+      const lines = sliced.split("\n");
+      return { line: lines.length, col: lines[lines.length - 1].length + 1 };
+    }
+
+    function locateJsonErrorFallback(raw) {
+      // Binary search longest valid prefix when engine error omits offset (e.g. Safari)
+      let inStr = false;
+      let escaped = false;
+      let line = 1;
+      let col = 1;
+      const stack = [];
+      for (let i = 0; i < raw.length; i++) {
+        const ch = raw[i];
+        if (ch === "\n") {
+          line++;
+          col = 1;
+          escaped = false;
+          continue;
+        }
+        if (inStr) {
+          if (escaped) {
+            escaped = false;
+          } else if (ch === "\\") {
+            escaped = true;
+          } else if (ch === '"') {
+            inStr = false;
+          }
+        } else {
+          if (ch === '"') {
+            inStr = true;
+          } else if (ch === "{" || ch === "[") {
+            stack.push({ ch, line, col });
+          } else if (ch === "}" || ch === "]") {
+            const top = stack.pop();
+            if (!top || (ch === "}" && top.ch !== "{") || (ch === "]" && top.ch !== "[")) {
+              return { line, col };
+            }
+          }
+        }
+        col++;
+      }
+      if (inStr || stack.length > 0) {
+        return { line, col };
+      }
+      return null;
+    }
+
+    function parseJsonStrict(raw, label) {
+      const cleaned = raw.replace(/^\uFEFF/, "");
+      try {
+        return { ok: true, value: JSON.parse(cleaned) };
+      } catch (err) {
+        const msg = String(err && err.message ? err.message : err);
+        const posMatch = /position\s+(\d+)/i.exec(msg);
+        if (posMatch) {
+          const lc = computeLineCol(cleaned, Number(posMatch[1]));
+          return { ok: false, error: `${label}: ${msg} (line ${lc.line}, col ${lc.col})` };
+        }
+        const fb = locateJsonErrorFallback(cleaned);
+        const loc = fb ? ` (near line ${fb.line}, col ${fb.col})` : "";
+        return { ok: false, error: `${label}: ${msg}${loc}` };
+      }
+    }
+
+    function jsonTypeName(val) {
+      if (val === null) return "null";
+      if (Array.isArray(val)) return "array";
+      return typeof val;
+    }
+
+    function sortObjectKeysDeep(val) {
+      if (Array.isArray(val)) return val.map(sortObjectKeysDeep);
+      if (val !== null && typeof val === "object") {
+        const out = Object.create(null);
+        for (const k of Object.keys(val).sort()) {
+          Object.defineProperty(out, k, {
+            value: sortObjectKeysDeep(val[k]),
+            enumerable: true,
+            writable: true,
+            configurable: true
+          });
+        }
+        return out;
+      }
+      return val;
+    }
+
+    function isIdent(k) {
+      return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k);
+    }
+
+    function formatPath(tokens) {
+      let out = "$";
+      for (const tok of tokens) {
+        if (typeof tok === "number") {
+          out += `[${tok}]`;
+        } else if (isIdent(tok)) {
+          out += `.${tok}`;
+        } else {
+          const escaped = tok.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          out += `['${escaped}']`;
+        }
+      }
+      return out;
+    }
+
+    function diffJson(left, right, schemaOnly) {
+      const diffs = [];
+      function walk(a, b, pathTokens) {
+        const ta = jsonTypeName(a);
+        const tb = jsonTypeName(b);
+        const p = formatPath(pathTokens);
+        if (ta !== tb) {
+          diffs.push({ path: p, kind: "type_changed", detail: `${ta} -> ${tb}` });
+          return;
+        }
+        if (ta === "object") {
+          const keys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)])).sort();
+          for (const k of keys) {
+            const hasA = Object.hasOwn(a, k);
+            const hasB = Object.hasOwn(b, k);
+            if (!hasA) {
+              diffs.push({ path: formatPath([...pathTokens, k]), kind: "added", detail: jsonTypeName(b[k]) });
+            } else if (!hasB) {
+              diffs.push({ path: formatPath([...pathTokens, k]), kind: "removed", detail: jsonTypeName(a[k]) });
+            } else {
+              walk(a[k], b[k], [...pathTokens, k]);
+            }
+          }
+          return;
+        }
+        if (ta === "array") {
+          const common = Math.min(a.length, b.length);
+          for (let i = 0; i < common; i++) {
+            walk(a[i], b[i], [...pathTokens, i]);
+          }
+          for (let i = common; i < a.length; i++) {
+            diffs.push({ path: formatPath([...pathTokens, i]), kind: "removed", detail: jsonTypeName(a[i]) });
+          }
+          for (let i = common; i < b.length; i++) {
+            diffs.push({ path: formatPath([...pathTokens, i]), kind: "added", detail: jsonTypeName(b[i]) });
+          }
+          return;
+        }
+        if (!schemaOnly && a !== b) {
+          diffs.push({ path: p, kind: "changed", detail: `${JSON.stringify(a)} -> ${JSON.stringify(b)}` });
+        }
+      }
+      walk(left, right, []);
+      return diffs;
+    }
+
+    function toPascal(str) {
+      const parts = str.split(/[^A-Za-z0-9]+/).filter(Boolean);
+      const joined = parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("");
+      if (!joined) return "Item";
+      return /^\d/.test(joined) ? `T${joined}` : joined;
+    }
+
+    function generateTypeScript(data, rootName = "Root") {
+      const blocks = [];
+      const sigMap = new Map();
+      const usedNames = new Set();
+
+      function uniqueName(base) {
+        const clean = toPascal(base);
+        if (!usedNames.has(clean)) {
+          usedNames.add(clean);
+          return clean;
+        }
+        let n = 2;
+        while (usedNames.has(`${clean}${n}`)) n++;
+        const finalName = `${clean}${n}`;
+        usedNames.add(finalName);
+        return finalName;
+      }
+
+      function mergeObjects(objects, hint) {
+        const orderedKeys = [];
+        const keyCounts = new Map();
+        const keyValues = new Map();
+        for (const obj of objects) {
+          for (const k of Object.keys(obj)) {
+            if (!keyCounts.has(k)) {
+              orderedKeys.push(k);
+              keyCounts.set(k, 0);
+              keyValues.set(k, []);
+            }
+            keyCounts.set(k, keyCounts.get(k) + 1);
+            keyValues.get(k).push(obj[k]);
+          }
+        }
+        const total = objects.length;
+        const fields = orderedKeys.map((k) => {
+          const opt = keyCounts.get(k) < total;
+          const t = inferValuesType(keyValues.get(k), toPascal(k));
+          return [k, opt, t];
+        });
+        const sig = JSON.stringify(fields);
+        if (sigMap.has(sig)) return sigMap.get(sig);
+        const name = uniqueName(hint);
+        sigMap.set(sig, name);
+        const lines = fields.map(([k, opt, t]) => {
+          const tsKey = isIdent(k) ? k : JSON.stringify(k);
+          return `  ${tsKey}${opt ? "?" : ""}: ${t};`;
+        });
+        const body = lines.length ? `export interface ${name} {\n${lines.join("\n")}\n}` : `export interface ${name} {}`;
+        blocks.push(body);
+        return name;
+      }
+
+      function inferValuesType(values, hint) {
+        if (!values.length) return "unknown";
+        const objs = [];
+        const arrs = [];
+        const scalars = [];
+        for (const v of values) {
+          const t = jsonTypeName(v);
+          if (t === "object") objs.push(v);
+          else if (t === "array") arrs.push(v);
+          else if (!scalars.includes(t)) scalars.push(t);
+        }
+        const parts = [...scalars];
+        if (objs.length) parts.push(mergeObjects(objs, hint));
+        if (arrs.length) {
+          const flatElems = arrs.flat();
+          if (!flatElems.length) {
+            parts.push("unknown[]");
+          } else {
+            const elemT = inferValuesType(flatElems, `${hint}Item`);
+            parts.push(elemT.includes(" | ") ? `(${elemT})[]` : `${elemT}[]`);
+          }
+        }
+        return Array.from(new Set(parts)).join(" | ") || "unknown";
+      }
+
+      if (jsonTypeName(data) === "object") {
+        mergeObjects([data], rootName);
+        return blocks.join("\n\n");
+      }
+      const rootType = inferValuesType([data], rootName);
+      const safeRoot = usedNames.has(toPascal(rootName)) ? uniqueName(`${rootName}Payload`) : toPascal(rootName);
+      blocks.push(`export type ${safeRoot} = ${rootType};`);
+      return blocks.join("\n\n");
+    }
+
+    function flattenRow(val, prefix, out) {
+      if (val !== null && typeof val === "object" && !Array.isArray(val)) {
+        const keys = Object.keys(val);
+        if (!keys.length && prefix) {
+          out.set(prefix, "{}");
+          return;
+        }
+        for (const k of keys) {
+          const safeK = k.replace(/\./g, "\\.");
+          const next = prefix ? `${prefix}.${safeK}` : safeK;
+          flattenRow(val[k], next, out);
+        }
+        return;
+      }
+      if (Array.isArray(val)) {
+        if (!val.length) {
+          if (prefix) out.set(prefix, "[]");
+          return;
+        }
+        const allScalar = val.every((x) => x === null || typeof x !== "object");
+        out.set(prefix || "value", allScalar ? val.map((x) => (x === null ? "" : String(x))).join("; ") : JSON.stringify(val));
+        return;
+      }
+      const col = prefix || "value";
+      if (val === null) out.set(col, "");
+      else if (typeof val === "boolean") out.set(col, val ? "true" : "false");
+      else out.set(col, String(val));
+    }
+
+    function csvCell(val) {
+      const s = val === undefined || val === null ? "" : String(val);
+      if (/[",\r\n]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    function jsonToCsv(data) {
+      let rowsRaw;
+      if (Array.isArray(data)) {
+        if (!data.length) return "";
+        rowsRaw = data.map((item) => (item !== null && typeof item === "object" && !Array.isArray(item) ? item : { value: item }));
+      } else if (data !== null && typeof data === "object") {
+        rowsRaw = [data];
+      } else {
+        rowsRaw = [{ value: data }];
+      }
+
+      const headers = [];
+      const seenHeaders = new Set();
+      const flatRows = rowsRaw.map((row) => {
+        const map = new Map();
+        flattenRow(row, "", map);
+        for (const k of map.keys()) {
+          if (!seenHeaders.has(k)) {
+            seenHeaders.add(k);
+            headers.push(k);
+          }
+        }
+        return map;
+      });
+
+      const lines = [headers.map(csvCell).join(",")];
+      for (const rowMap of flatRows) {
+        lines.push(headers.map((h) => csvCell(rowMap.get(h) || "")).join(","));
+      }
+      return lines.join("\n") + "\n";
+    }
+
+    function renderTree(data) {
+      const container = document.getElementById("tree-view");
+      container.replaceChildren();
+      function appendNode(val, pathTokens, label, depth) {
+        const row = document.createElement("div");
+        row.className = "tree-row";
+        row.style.paddingLeft = `${depth * 14 + 6}px`;
+        const pathStr = formatPath(pathTokens);
+        const t = jsonTypeName(val);
+        let preview;
+        if (t === "object") preview = `{${Object.keys(val).length} keys}`;
+        else if (t === "array") preview = `[${val.length} items]`;
+        else preview = JSON.stringify(val);
+        row.textContent = `${label}: ${preview}`;
+        row.title = `Click to copy ${pathStr}`;
+        row.addEventListener("click", () => {
+          document.getElementById("copied-path-badge").textContent = pathStr;
+          lastOutputText = pathStr;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(pathStr).catch(() => {});
+          }
+          setStatus(true, `Selected path: ${pathStr}`);
+        });
+        container.appendChild(row);
+        if (t === "object") {
+          for (const k of Object.keys(val)) {
+            appendNode(val[k], [...pathTokens, k], k, depth + 1);
+          }
+        } else if (t === "array") {
+          val.forEach((item, idx) => {
+            appendNode(item, [...pathTokens, idx], `[${idx}]`, depth + 1);
+          });
+        }
+      }
+      appendNode(data, [], "$", 0);
+    }
+
+    function renderDiff(diffs) {
+      const box = document.getElementById("diff-view");
+      box.replaceChildren();
+      if (!diffs.length) {
+        const empty = document.createElement("div");
+        empty.className = "diff-item";
+        empty.textContent = "No differences detected.";
+        box.appendChild(empty);
+        return;
+      }
+      for (const d of diffs) {
+        const item = document.createElement("div");
+        item.className = `diff-item ${d.kind}`;
+        item.textContent = `[${d.kind}] ${d.path} — ${d.detail}`;
+        box.appendChild(item);
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      document.getElementById("diff-right-wrap").classList.toggle("hidden", tab !== "diff");
+      runActiveTool();
+    }
+
+    function runActiveTool() {
+      const leftRaw = document.getElementById("json-input").value;
+      const parsed = parseJsonStrict(leftRaw, "Left JSON");
+      const statsBadge = document.getElementById("json-stats");
+      const outPre = document.getElementById("output-preview");
+      const diffBox = document.getElementById("diff-view");
+      const treeBox = document.getElementById("tree-view");
+      const outTitle = document.getElementById("output-title");
+
+      outPre.classList.add("hidden");
+      diffBox.classList.add("hidden");
+      treeBox.classList.add("hidden");
+
+      if (!parsed.ok) {
+        statsBadge.textContent = "Invalid JSON";
+        setStatus(false, parsed.error);
+        outPre.classList.remove("hidden");
+        outPre.textContent = parsed.error;
+        lastOutputText = parsed.error;
+        return;
+      }
+
+      const sortKeys = document.getElementById("opt-sort-keys").checked;
+      const value = sortKeys ? sortObjectKeysDeep(parsed.value) : parsed.value;
+      statsBadge.textContent = `Valid (${jsonTypeName(value)})`;
+
+      if (activeTab === "format") {
+        outTitle.textContent = "Formatted Output";
+        outPre.classList.remove("hidden");
+        lastOutputText = JSON.stringify(value, null, 2);
+        outPre.textContent = lastOutputText;
+        setStatus(true, "Formatted valid JSON locally.");
+      } else if (activeTab === "diff") {
+        outTitle.textContent = "Structural Diff";
+        const rightParsed = parseJsonStrict(document.getElementById("diff-right-input").value, "Right JSON");
+        if (!rightParsed.ok) {
+          setStatus(false, rightParsed.error);
+          outPre.classList.remove("hidden");
+          outPre.textContent = rightParsed.error;
+          return;
+        }
+        const schemaOnly = document.getElementById("opt-schema-only").checked;
+        const diffs = diffJson(parsed.value, rightParsed.value, schemaOnly);
+        diffBox.classList.remove("hidden");
+        renderDiff(diffs);
+        lastOutputText = JSON.stringify(diffs, null, 2);
+        setStatus(true, `Diff complete: ${diffs.length} difference(s) found${schemaOnly ? " (schema-only)" : ""}.`);
+      } else if (activeTab === "ts") {
+        outTitle.textContent = "TypeScript Interfaces";
+        outPre.classList.remove("hidden");
+        lastOutputText = generateTypeScript(value, "Root");
+        outPre.textContent = lastOutputText;
+        setStatus(true, "Generated TypeScript definitions locally.");
+      } else if (activeTab === "csv") {
+        outTitle.textContent = "RFC-4180 CSV Output";
+        outPre.classList.remove("hidden");
+        lastCsvText = jsonToCsv(value);
+        lastOutputText = lastCsvText;
+        outPre.textContent = lastCsvText || "(Empty array — 0 CSV rows)";
+        setStatus(true, "Flattened JSON to RFC-4180 CSV locally.");
+      } else if (activeTab === "path") {
+        outTitle.textContent = "Clickable JSONPath Tree";
+        treeBox.classList.remove("hidden");
+        renderTree(value);
+        setStatus(true, "Click any node in the tree to copy its JSONPath.");
+      }
+    }
+
+    function loadExample() {
+      document.getElementById("json-input").value = SAMPLE_LEFT;
+      document.getElementById("diff-right-input").value = SAMPLE_RIGHT;
+      runActiveTool();
+    }
+
+    function minifyInput() {
+      const parsed = parseJsonStrict(document.getElementById("json-input").value, "Input JSON");
+      if (!parsed.ok) {
+        setStatus(false, parsed.error);
+        return;
+      }
+      const sortKeys = document.getElementById("opt-sort-keys").checked;
+      const val = sortKeys ? sortObjectKeysDeep(parsed.value) : parsed.value;
+      const mini = JSON.stringify(val);
+      activeTab = "format";
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === "format");
+      });
+      document.getElementById("diff-right-wrap").classList.add("hidden");
+      document.getElementById("diff-view").classList.add("hidden");
+      document.getElementById("tree-view").classList.add("hidden");
+      const outPre = document.getElementById("output-preview");
+      outPre.classList.remove("hidden");
+      document.getElementById("output-title").textContent = "Minified Output";
+      document.getElementById("json-stats").textContent = `Valid (${jsonTypeName(val)})`;
+      document.getElementById("json-input").value = mini;
+      lastOutputText = mini;
+      outPre.textContent = mini;
+      setStatus(true, "Minified JSON locally.");
+    }
+
+    function copyOutput() {
+      const text = lastOutputText || document.getElementById("output-preview").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => setStatus(true, "Copied output to clipboard."),
+          () => setStatus(true, "Output ready in preview panel.")
+        );
+      } else {
+        setStatus(true, "Output ready in preview panel.");
+      }
+    }
+
+    function downloadCsv() {
+      const parsed = parseJsonStrict(document.getElementById("json-input").value, "Input JSON");
+      if (!parsed.ok) {
+        setStatus(false, parsed.error);
+        return;
+      }
+      lastCsvText = jsonToCsv(parsed.value);
+      const blob = new Blob([lastCsvText], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "workbench-export.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatus(true, "Downloaded workbench-export.csv locally.");
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      runActiveTool();
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Local JSON Diff, TypeScript &amp; CSV Workbench</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($5.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_tTC6ZYQnyPHjyhSDGX6ojIsnQLxAKgwnrZdiz0v1EXz" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-libretto-pr-agents-automatically-fix-fai-514/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Playwright Flaky Selector Auditor &amp; Auto-Heal CLI Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-i-made-an-ai-tool-to-create-customizable-438/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-open-dataset-of-real-world-llm-performan-439/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Apple Silicon LLM Memory Bandwidth &amp; Sizing Dataset</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
