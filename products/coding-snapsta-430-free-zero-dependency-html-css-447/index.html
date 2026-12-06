@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-Dep HTML/CSS UI Section &amp; Page Kit</title>
+  <meta name="description" content="Interactive live preview and CSS token customizer for 3 starter zero-dependency HTML/CSS sections, plus a 12-template Pro pack and offline Python page composer CLI." />
+  <meta property="og:title" content="Zero-Dep HTML/CSS UI Section &amp; Page Kit" />
+  <meta property="og:description" content="Customize CSS tokens live across zero-dependency HTML5/CSS3 templates and compose single-file landing pages offline." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --ui-bg: #090f1d;
+      --ui-surface: #11192d;
+      --ui-surface-2: #18233e;
+      --ui-border: #283659;
+      --ui-text: #eef3fb;
+      --ui-muted: #98a8c9;
+      --ui-accent: #4f46e5;
+      --pv-bg: #0b1120;
+      --pv-surface: #111a2e;
+      --pv-surface-alt: #18233c;
+      --pv-text: #f1f5f9;
+      --pv-muted: #94a3b8;
+      --pv-accent: #4f46e5;
+      --pv-accent-contrast: #ffffff;
+      --pv-border: #263455;
+      --pv-radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--ui-bg);
+      color: var(--ui-text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 52px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--ui-border);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.9rem); }
+    .sub { margin: 4px 0 0; color: var(--ui-muted); font-size: 0.95rem; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-surface-2);
+      color: #a5b4fc;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      background: var(--ui-surface);
+      border: 1px solid var(--ui-border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .ctrl { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; color: var(--ui-muted); }
+    .ctrl select, .ctrl input[type="text"], .ctrl input[type="range"] {
+      background: var(--ui-bg);
+      color: var(--ui-text);
+      border: 1px solid var(--ui-border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+    }
+    .btn {
+      background: var(--ui-surface-2);
+      color: var(--ui-text);
+      border: 1px solid var(--ui-border);
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.86rem;
+    }
+    .btn.primary { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+    .workspace {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      gap: 16px;
+    }
+    .panel {
+      background: var(--ui-surface);
+      border: 1px solid var(--ui-border);
+      border-radius: 12px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .preview-stage {
+      background: var(--pv-bg);
+      color: var(--pv-text);
+      border: 1px solid var(--pv-border);
+      border-radius: 10px;
+      padding: 18px;
+      margin: 0 auto;
+      width: 100%;
+      overflow-x: auto;
+      transition: max-width 0.2s ease;
+    }
+    .preview-stage.mobile { max-width: 375px; }
+    textarea {
+      width: 100%;
+      min-height: 310px;
+      background: #070c17;
+      color: #dbeafe;
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    .status {
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--ui-surface-2);
+      border: 1px solid var(--ui-border);
+      font-size: 0.85rem;
+      color: #86efac;
+    }
+    .catalog {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: 12px;
+    }
+    .cat-card {
+      background: var(--ui-surface);
+      border: 1px solid var(--ui-border);
+      border-radius: 10px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .cat-card h3 { margin: 6px 0 4px; font-size: 0.98rem; }
+    .cat-card p { margin: 0; color: var(--ui-muted); font-size: 0.85rem; }
+    .tag-free { color: #34d399; font-size: 0.75rem; font-weight: 700; }
+    .tag-pro { color: #fbbf24; font-size: 0.75rem; font-weight: 700; }
+
+    /* Scoped Preview Styles for the 3 Free Starter Sections */
+    .pv-hero { padding: 12px 4px; }
+    .pv-hero-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; align-items: center; }
+    .pv-hero-grid > * { min-width: 0; }
+    .pv-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--pv-surface-alt); border: 1px solid var(--pv-border); color: var(--pv-muted); font-size: 0.75rem; font-weight: 600; }
+    .pv-h1 { margin: 10px 0 8px; font-size: 1.45rem; line-height: 1.2; }
+    .pv-muted { color: var(--pv-muted); font-size: 0.9rem; margin: 0 0 14px; }
+    .pv-btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pv-btn { display: inline-block; padding: 8px 14px; border-radius: var(--pv-radius); font-weight: 600; font-size: 0.85rem; text-decoration: none; border: 1px solid var(--pv-border); }
+    .pv-btn-primary { background: var(--pv-accent); color: var(--pv-accent-contrast); border-color: var(--pv-accent); }
+    .pv-btn-sec { background: var(--pv-surface-alt); color: var(--pv-text); }
+    .pv-codebox { background: var(--pv-surface); border: 1px solid var(--pv-border); border-radius: var(--pv-radius); padding: 12px; font-family: ui-monospace, monospace; font-size: 0.76rem; overflow-x: auto; min-width: 0; }
+    .pv-codebox pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+    .pv-pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+    .pv-pcard { background: var(--pv-surface); border: 1px solid var(--pv-border); border-radius: var(--pv-radius); padding: 14px; }
+    .pv-pcard.feat { border-color: var(--pv-accent); background: var(--pv-surface-alt); }
+    .pv-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; border-top: 1px solid var(--pv-border); padding-top: 14px; color: var(--pv-muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/blog/coding-snapsta-430-free-zero-dependency-html-css-447/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://buy.polar.sh/polar_cl_MrUaozwbjheDyGlQRW2at2168PE2RBje2d8gr2HXUWF" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Zero-Dep HTML/CSS UI Section &amp; Page Kit</h1>
+        <p class="sub">Interactive 3-section starter preview &amp; CSS token customizer. Unlock all 12 unified templates + Python CLI composer in the Pro offline bundle.</p>
+      </div>
+      <span class="pill">12 Unified Templates &bull; Zero CDNs</span>
+    </header>
+
+    <div class="controls">
+      <div class="ctrl">
+        <label for="sel-section">Starter Section (3 Free)</label>
+        <select id="sel-section" onchange="renderPreview()">
+          <option value="hero">01-saas-hero.html</option>
+          <option value="pricing">02-pricing-matrix.html</option>
+          <option value="footer">12-minimal-footer.html</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label for="sel-preset">Theme Preset</label>
+        <select id="sel-preset" onchange="applyPreset()">
+          <option value="slate-indigo">slate-indigo (Dark)</option>
+          <option value="paper-emerald">paper-emerald (Light)</option>
+          <option value="obsidian-amber">obsidian-amber (Dark)</option>
+          <option value="mono-sharp">mono-sharp (Light)</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label for="inp-brand">Brand Name</label>
+        <input id="inp-brand" type="text" value="Northstar API" oninput="renderPreview()" />
+      </div>
+      <div class="ctrl">
+        <label for="inp-accent">Accent</label>
+        <input id="inp-accent" type="color" value="#4f46e5" oninput="updateAccent()" />
+      </div>
+      <div class="ctrl">
+        <label for="inp-radius">Radius (<span id="lbl-radius">10px</span>)</label>
+        <input id="inp-radius" type="range" min="0" max="20" value="10" oninput="updateRadius()" />
+      </div>
+      <button class="btn" onclick="toggleViewport()">Toggle 375px Mobile</button>
+      <button class="btn" onclick="loadExample()">Load Example</button>
+      <button class="btn primary" onclick="copyCode()">Copy HTML + CSS</button>
+    </div>
+
+    <div id="status-msg" class="status">Preview active: 01-saas-hero.html with preset slate-indigo (Desktop width).</div>
+
+    <div class="workspace">
+      <div class="panel">
+        <div class="panel-head">
+          <strong>Live Rendered Preview</strong>
+          <span class="pill" id="vp-badge">Desktop</span>
+        </div>
+        <div id="preview-stage" class="preview-stage">
+          <div class="pv-hero">
+            <div class="pv-hero-grid">
+              <div>
+                <span class="pv-badge">Zero Runtime Dependencies</span>
+                <h2 class="pv-h1" data-brand-slot="hero">Northstar API ships static pages without build bloat</h2>
+                <p class="pv-muted">Deploy crisp, accessible HTML and CSS sections powered by portable design tokens.</p>
+                <div class="pv-btn-row">
+                  <a href="#catalog" class="pv-btn pv-btn-primary">Get Starter Kit</a>
+                  <a href="#catalog" class="pv-btn pv-btn-sec">Read Specs</a>
+                </div>
+              </div>
+              <div class="pv-codebox">
+                <pre style="margin:0;white-space:pre-wrap;">$ python scaffold_kit.py compose \
+  --sections 01-saas-hero,02-pricing-matrix,12-minimal-footer \
+  --preset slate-indigo</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <strong>Generated Starter HTML + CSS Snippet</strong>
+          <span class="pill">Portable Inline Tokens</span>
+        </div>
+        <textarea id="code-export" spellcheck="false" aria-label="Generated HTML and CSS">&lt;style&gt;
+:root {
+  --kit-bg: #0b1120;
+  --kit-surface: #111a2e;
+  --kit-surface-alt: #18233c;
+  --kit-text: #f1f5f9;
+  --kit-muted: #94a3b8;
+  --kit-accent: #4f46e5;
+  --kit-border: #263455;
+  --kit-radius: 10px;
+}
+* { box-sizing: border-box; }
+.kit-container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.kit-btn { display: inline-block; padding: 10px 16px; border-radius: var(--kit-radius); font-weight: 600; text-decoration: none; border: 1px solid var(--kit-border); }
+.kit-btn-primary { background: var(--kit-accent); color: #fff; border-color: var(--kit-accent); }
+.kit-btn-secondary { background: var(--kit-surface-alt); color: var(--kit-text); }
+.kit-hero { padding: 56px 0; background: var(--kit-bg); color: var(--kit-text); font-family: system-ui, sans-serif; }
+.kit-hero-lead { color: var(--kit-muted); margin: 0 0 18px; }
+.kit-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+&lt;/style&gt;
+&lt;section class="kit-hero"&gt;
+  &lt;div class="kit-container"&gt;
+    &lt;h1&gt;Northstar API ships static pages without build bloat&lt;/h1&gt;
+    &lt;p class="kit-hero-lead"&gt;Deploy crisp, accessible HTML and CSS sections powered by portable design tokens.&lt;/p&gt;
+    &lt;div class="kit-hero-actions"&gt;
+      &lt;a class="kit-btn kit-btn-primary" href="#pricing"&gt;Get Starter Kit&lt;/a&gt;
+      &lt;a class="kit-btn kit-btn-secondary" href="#faq"&gt;Read Specs&lt;/a&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;</textarea>
+      </div>
+    </div>
+
+    <h2 id="catalog" style="margin: 28px 0 10px; font-size: 1.2rem;">Complete 12-Template Catalog (3 Free Preview + 9 Pro CLI Sections)</h2>
+    <div class="catalog">
+      <article class="cat-card"><span class="tag-free">FREE LIVE PREVIEW</span><h3>01-saas-hero.html</h3><p>Split hero layout with CTA buttons and terminal preview box.</p></article>
+      <article class="cat-card"><span class="tag-free">FREE LIVE PREVIEW</span><h3>02-pricing-matrix.html</h3><p>3-column responsive pricing cards with highlighted Pro tier.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>03-bento-features.html</h3><p>Asymmetric responsive bento feature grid with 375px mobile collapse.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>04-changelog-timeline.html</h3><p>Vertical release timeline with semantic article cards and date tags.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>05-auth-split-card.html</h3><p>Accessible split sign-in card with labeled inputs and focus rings.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>06-api-docs-shell.html</h3><p>Sidebar navigation and horizontal-scroll safe code block shell.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>07-dashboard-kpi-grid.html</h3><p>4-column metric card layout with delta labels and zero JS weight.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>08-waitlist-launch.html</h3><p>Centered launch capture block with flexible inline email form.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>09-comparison-table.html</h3><p>Scroll-wrapped comparison table safe on narrow mobile viewports.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>10-testimonial-wall.html</h3><p>Semantic figure and blockquote social proof cards.</p></article>
+      <article class="cat-card"><span class="tag-pro">PRO BUNDLE ($7)</span><h3>11-faq-accordion.html</h3><p>Native HTML5 details/summary FAQ accordion with zero JavaScript.</p></article>
+      <article class="cat-card"><span class="tag-free">FREE LIVE PREVIEW</span><h3>12-minimal-footer.html</h3><p>Single-row responsive footer with brand copyright and navigation links.</p></article>
+    </div>
+  </div>
+
+  <template id="tpl-hero">
+    <div class="pv-hero">
+      <div class="pv-hero-grid">
+        <div>
+          <span class="pv-badge">Zero Runtime Dependencies</span>
+          <h2 class="pv-h1"><span class="js-brand"></span> ships static pages without build bloat</h2>
+          <p class="pv-muted">Deploy crisp, accessible HTML and CSS sections powered by portable design tokens.</p>
+          <div class="pv-btn-row">
+            <a href="#catalog" class="pv-btn pv-btn-primary">Get Starter Kit</a>
+            <a href="#catalog" class="pv-btn pv-btn-sec">Read Specs</a>
+          </div>
+        </div>
+        <div class="pv-codebox">
+          <pre style="margin:0;white-space:pre-wrap;">$ python scaffold_kit.py compose --brand "<span class="js-brand"></span>"</pre>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-pricing">
+    <div>
+      <h2 style="margin:0 0 12px;font-size:1.25rem;">Simple licensing for <span class="js-brand"></span></h2>
+      <div class="pv-pricing-grid">
+        <div class="pv-pcard"><strong>Starter</strong><p style="font-size:1.4rem;margin:6px 0;">$0</p><p class="pv-muted">3 core responsive sections</p></div>
+        <div class="pv-pcard feat"><strong>Pro Builder</strong><p style="font-size:1.4rem;margin:6px 0;">$7</p><p class="pv-muted">12 sections + Python CLI</p></div>
+        <div class="pv-pcard"><strong>Team</strong><p style="font-size:1.4rem;margin:6px 0;">$29</p><p class="pv-muted">Unlimited internal portals</p></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-footer">
+    <footer class="pv-footer">
+      <span>&copy; 2026 <span class="js-brand"></span>. Built with zero external dependencies.</span>
+      <span>Top &bull; Pricing &bull; FAQ</span>
+    </footer>
+  </template>
+
+  <script>
+    const PRESETS = {
+      "slate-indigo": { bg: "#0b1120", surface: "#111a2e", surfaceAlt: "#18233c", text: "#f1f5f9", muted: "#94a3b8", accent: "#4f46e5", border: "#263455", radius: "10" },
+      "paper-emerald": { bg: "#f8fafc", surface: "#ffffff", surfaceAlt: "#f1f5f9", text: "#0f172a", muted: "#475569", accent: "#059669", border: "#cbd5e1", radius: "10" },
+      "obsidian-amber": { bg: "#111113", surface: "#18181b", surfaceAlt: "#27272a", text: "#fafafa", muted: "#a1a1aa", accent: "#d97706", border: "#3f3f46", radius: "8" },
+      "mono-sharp": { bg: "#ffffff", surface: "#fafafa", surfaceAlt: "#f4f4f5", text: "#09090b", muted: "#52525b", accent: "#18181b", border: "#d4d4d8", radius: "2" }
+    };
+
+    let mobileMode = false;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function applyTokenVars(tok) {
+      const root = document.documentElement.style;
+      root.setProperty("--pv-bg", tok.bg);
+      root.setProperty("--pv-surface", tok.surface);
+      root.setProperty("--pv-surface-alt", tok.surfaceAlt);
+      root.setProperty("--pv-text", tok.text);
+      root.setProperty("--pv-muted", tok.muted);
+      root.setProperty("--pv-accent", tok.accent);
+      root.setProperty("--pv-border", tok.border);
+      root.setProperty("--pv-radius", tok.radius + "px");
+    }
+
+    function applyPreset() {
+      const name = document.getElementById("sel-preset").value;
+      const p = PRESETS[name] || PRESETS["slate-indigo"];
+      document.getElementById("inp-accent").value = p.accent;
+      document.getElementById("inp-radius").value = p.radius;
+      document.getElementById("lbl-radius").textContent = p.radius + "px";
+      applyTokenVars(p);
+      renderPreview();
+    }
+
+    function updateAccent() {
+      document.documentElement.style.setProperty("--pv-accent", document.getElementById("inp-accent").value);
+      renderPreview();
+    }
+
+    function updateRadius() {
+      const r = document.getElementById("inp-radius").value + "px";
+      document.getElementById("lbl-radius").textContent = r;
+      document.documentElement.style.setProperty("--pv-radius", r);
+      renderPreview();
+    }
+
+    function toggleViewport() {
+      mobileMode = !mobileMode;
+      document.getElementById("preview-stage").classList.toggle("mobile", mobileMode);
+      document.getElementById("vp-badge").textContent = mobileMode ? "375px Mobile" : "Desktop";
+      renderPreview();
+    }
+
+    function renderPreview() {
+      const sec = document.getElementById("sel-section").value;
+      const preset = document.getElementById("sel-preset").value;
+      const brand = (document.getElementById("inp-brand").value || "Northstar API").trim();
+      const accent = document.getElementById("inp-accent").value;
+      const radius = document.getElementById("inp-radius").value + "px";
+      const baseTok = Object.assign({}, PRESETS[preset] || PRESETS["slate-indigo"], { accent, radius: document.getElementById("inp-radius").value });
+      applyTokenVars(baseTok);
+
+      const tpl = document.getElementById("tpl-" + sec);
+      const stage = document.getElementById("preview-stage");
+      if (tpl) {
+        const frag = tpl.content.cloneNode(true);
+        frag.querySelectorAll(".js-brand").forEach((el) => { el.textContent = brand; });
+        stage.replaceChildren(frag);
+      }
+
+      const safeBrand = escapeHtml(brand);
+      const baseCss = [
+        `:root {`,
+        `  --kit-bg: ${baseTok.bg};`,
+        `  --kit-surface: ${baseTok.surface};`,
+        `  --kit-surface-alt: ${baseTok.surfaceAlt};`,
+        `  --kit-text: ${baseTok.text};`,
+        `  --kit-muted: ${baseTok.muted};`,
+        `  --kit-accent: ${accent};`,
+        `  --kit-border: ${baseTok.border};`,
+        `  --kit-radius: ${radius};`,
+        `}`,
+        `* { box-sizing: border-box; }`,
+        `.kit-container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }`,
+        `.kit-btn { display: inline-block; padding: 10px 16px; border-radius: var(--kit-radius); font-weight: 600; text-decoration: none; border: 1px solid var(--kit-border); }`,
+        `.kit-btn-primary { background: var(--kit-accent); color: #fff; border-color: var(--kit-accent); }`,
+        `.kit-btn-secondary { background: var(--kit-surface-alt); color: var(--kit-text); }`
+      ];
+      let sectionCss = [];
+      let bodySnippet = "";
+      if (sec === "hero") {
+        sectionCss = [
+          `.kit-hero { padding: 56px 0; background: var(--kit-bg); color: var(--kit-text); font-family: system-ui, sans-serif; }`,
+          `.kit-hero-lead { color: var(--kit-muted); margin: 0 0 18px; }`,
+          `.kit-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }`
+        ];
+        bodySnippet = `<section class="kit-hero">\n  <div class="kit-container">\n    <h1>${safeBrand} ships static pages without build bloat</h1>\n    <p class="kit-hero-lead">Deploy crisp, accessible HTML and CSS sections powered by portable design tokens.</p>\n    <div class="kit-hero-actions">\n      <a class="kit-btn kit-btn-primary" href="#pricing">Get Starter Kit</a>\n      <a class="kit-btn kit-btn-secondary" href="#faq">Read Specs</a>\n    </div>\n  </div>\n</section>`;
+      } else if (sec === "pricing") {
+        sectionCss = [
+          `.kit-pricing { padding: 56px 0; background: var(--kit-bg); color: var(--kit-text); font-family: system-ui, sans-serif; }`,
+          `.kit-pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }`,
+          `.kit-pricing-card { background: var(--kit-surface); border: 1px solid var(--kit-border); border-radius: var(--kit-radius); padding: 20px; }`,
+          `.kit-pricing-card.featured { border-color: var(--kit-accent); background: var(--kit-surface-alt); }`,
+          `.kit-pricing-price { font-size: 1.75rem; font-weight: 800; margin: 6px 0; }`
+        ];
+        bodySnippet = `<section class="kit-pricing" id="pricing">\n  <div class="kit-container">\n    <h2>Simple licensing for ${safeBrand}</h2>\n    <div class="kit-pricing-grid">\n      <article class="kit-pricing-card"><h3>Starter</h3><p class="kit-pricing-price">$0</p><p>3 core responsive sections</p><a class="kit-btn kit-btn-secondary" href="#top">Try Starter</a></article>\n      <article class="kit-pricing-card featured"><h3>Pro Builder</h3><p class="kit-pricing-price">$7</p><p>12 sections + Python CLI</p><a class="kit-btn kit-btn-primary" href="#top">Choose Pro</a></article>\n      <article class="kit-pricing-card"><h3>Enterprise</h3><p class="kit-pricing-price">$29</p><p>Unlimited internal portals</p><a class="kit-btn kit-btn-secondary" href="#top">Contact Sales</a></article>\n    </div>\n  </div>\n</section>`;
+      } else {
+        sectionCss = [
+          `.kit-footer { padding: 28px 0; background: var(--kit-bg); color: var(--kit-muted); border-top: 1px solid var(--kit-border); font-family: system-ui, sans-serif; }`,
+          `.kit-footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }`,
+          `.kit-footer-inner a { color: var(--kit-muted); text-decoration: none; }`
+        ];
+        bodySnippet = `<footer class="kit-footer">\n  <div class="kit-container kit-footer-inner">\n    <span>&copy; 2026 ${safeBrand}. Built with zero external dependencies.</span>\n    <nav><a href="#top">Top</a> &bull; <a href="#pricing">Pricing</a></nav>\n  </div>\n</footer>`;
+      }
+      const cssHead = `<style>\n${baseCss.concat(sectionCss).join("\n")}\n</style>`;
+      document.getElementById("code-export").value = cssHead + "\n" + bodySnippet;
+      document.getElementById("status-msg").textContent = `Preview active: ${sec} | preset=${preset} | accent=${accent} | radius=${radius} (${mobileMode ? "375px Mobile" : "Desktop"}).`;
+    }
+
+    function loadExample() {
+      document.getElementById("sel-section").value = "hero";
+      document.getElementById("sel-preset").value = "slate-indigo";
+      document.getElementById("inp-brand").value = "Northstar API";
+      mobileMode = false;
+      document.getElementById("preview-stage").classList.remove("mobile");
+      document.getElementById("vp-badge").textContent = "Desktop";
+      applyPreset();
+    }
+
+    function copyCode() {
+      const code = document.getElementById("code-export").value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(
+          () => { document.getElementById("status-msg").textContent = "Copied starter HTML + CSS to clipboard."; },
+          () => { document.getElementById("status-msg").textContent = "Snippet ready in code box."; }
+        );
+      } else {
+        document.getElementById("status-msg").textContent = "Snippet ready in code box.";
+      }
+    }
+
+    if (typeof window !== "undefined" && typeof document !== "undefined") {
+      applyPreset();
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Zero-Dep HTML/CSS UI Section &amp; Page Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_MrUaozwbjheDyGlQRW2at2168PE2RBje2d8gr2HXUWF" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-json-tools-privacy-first-json-formatter--436/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Local JSON Diff, TypeScript &amp; CSV Workbench</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-libretto-pr-agents-automatically-fix-fai-514/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Playwright Flaky Selector Auditor &amp; Auto-Heal CLI Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-i-made-an-ai-tool-to-create-customizable-438/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">3D Isometric Animated SVG Icon Pack (24 Icons + Animator CLI)</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
