@@ -5,6 +5,12 @@
     <link>https://nuan2779.github.io/auto-tools/</link>
     <description>Automated web utilities, script kits, design assets, and guides.</description>
     <item>
+      <title>Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</title>
+      <link>https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/</link>
+      <guid>https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/</guid>
+      <description>Offline Python CLI to audit crontab, systemd timers, and GitHub Actions schedules for overlap, DST, and fleet collisions plus hardened transpiler.</description>
+    </item>
+    <item>
       <title>Kids Board Games by Age &amp; Complexity (2026)</title>
       <link>https://nuan2779.github.io/auto-tools/products/best-board-games-for-kids-a-beginner-s-guide-by--292/</link>
       <guid>https://nuan2779.github.io/auto-tools/products/best-board-games-for-kids-a-beginner-s-guide-by--292/</guid>
