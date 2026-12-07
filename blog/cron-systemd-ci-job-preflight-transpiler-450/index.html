@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Offline Python CLI to audit crontab, systemd timers, and GitHub Actions schedules for overlap, DST, and fleet collisions plus hardened transpiler." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/cron-systemd-ci-job-preflight-transpiler-450/" />
+  <meta property="og:title" content="Cron, Systemd &amp; CI Job Preflight + Transpiler Kit" />
+  <meta property="og:description" content="Offline Python CLI to audit crontab, systemd timers, and GitHub Actions schedules for overlap, DST, and fleet collisions plus hardened transpiler." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/cron-systemd-ci-job-preflight-transpiler-450/" />
+  <title>Cron, Systemd &amp; CI Job Preflight + Transpiler Kit — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Cron, Systemd \u0026 CI Job Preflight + Transpiler Kit", "description": "Offline Python CLI to audit crontab, systemd timers, and GitHub Actions schedules for overlap, DST, and fleet collisions plus hardened transpiler.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/cron-systemd-ci-job-preflight-transpiler-450/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://buy.polar.sh/polar_cl_m8baqKOkQCmC3omjWjnvBXb0yo4bnOmb9JuVI1KT68O" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</h1>
+    <p class="lead">Offline Python CLI to audit crontab, systemd timers, and GitHub Actions schedules for overlap, DST, and fleet collisions plus hardened transpiler.</p>
+    <p>Scheduled jobs fail differently from web services: instead of throwing an immediate HTTP 500, a broken cron line runs silently twice during fall-back Daylight Saving Time, truncates at an unescaped percent sign, or launches three copies of the same backup until disk I/O collapses.</p>
+    <h2>Why cron and CI schedules fail silently in production</h2>
+    <p>Most syntax highlighters only check whether a five-field expression looks syntactically valid. In real infrastructure across Linux <code>crontab</code>, <code>systemd</code> timers, and GitHub Actions workflows, outages come from four operational mismatches:</p>
+    <ul><li><strong>Unescaped percent signs in Vixie cron</strong>: Putting <code>date +%F</code> directly inside a <code>crontab</code> line causes Vixie cron to interpret <code>%</code> as a newline and feed the rest of the command into standard input.</li><li><strong>POSIX DOM plus DOW OR-semantics</strong>: Writing <code>0 0 15 * 1</code> does not mean Monday the 15th in POSIX cron or GitHub Actions; it fires on the 15th of every month AND every Monday. Translating that naively into a single <code>systemd</code> <code>OnCalendar=</code> expression silently flips OR into AND, dropping runs from roughly 64 times per year to once or twice.</li><li><strong>Unbounded overlaps and thundering herds</strong>: A five-minute job whose expected duration drifts to seven minutes piles up concurrent processes unless wrapped with <code>flock -n</code> or a CI concurrency group. Meanwhile, placing six nightly jobs at <code>0 0 * * *</code> creates a midnight memory spike.</li><li><strong>Unquoted YAML asterisks and impossible dates</strong>: Leaving <code>cron: */10 * * * *</code> unquoted in GitHub Actions YAML turns <code>*</code> into a YAML alias token, while schedules like <code>0 0 31 2 *</code> pass naive regex checks even though February 31 never occurs.</li></ul>
+    <h2>Step-by-step preflight workflow</h2>
+    <p>A reliable deployment preflight validates calendar feasibility, enforces timeouts and locks, and checks fleet collisions before merging schedule changes. Here is a standalone zero-dependency Python snippet demonstrating impossible-date detection and POSIX day-of-month OR day-of-week matching:</p>
+    <pre><code class="language-python">import calendar
+import datetime as dt
+
+def validate_dom_month(doms, months):
+    for month in months:
+        max_days = calendar.monthrange(2024, month)[1]
+        if any(day &lt;= max_days for day in doms):
+            return True
+    raise ValueError("Impossible calendar date combination")
+
+def matches_posix_day(moment, doms, dows, dom_wild, dow_wild):
+    cron_dow = (moment.weekday() + 1) % 7
+    dom_ok = moment.day in doms
+    dow_ok = cron_dow in dows
+    if not dom_wild and not dow_wild:
+        return dom_ok or dow_ok
+    return dom_ok and dow_ok</code></pre>
+    <p>Once syntax and calendar feasibility pass, verify three operational guards on every job:</p>
+    <ol><li>Wrap <code>crontab</code> commands with <code>flock -n</code> and <code>timeout -k 10s</code>, and escape literal <code>%</code> as <code>\%</code> (or <code>%%</code> inside <code>systemd</code> <code>ExecStart=</code>).</li><li>Emit dual <code>OnCalendar=</code> triggers inside <code>.timer</code> units whenever both day-of-month and day-of-week are constrained.</li><li>Run scheduled jobs in <code>UTC</code> whenever possible so <code>01:00</code> through <code>02:59</code> DST transitions never skip or double-fire.</li></ol>
+    <h2>Common pitfalls and edge cases</h2>
+    <p>When migrating schedules across Linux, CI, and Windows Task Scheduler, watch out for platform-specific edge cases:</p>
+    <ul><li><strong>Sunday numbering and named ranges</strong>: Standard POSIX cron accepts both <code>0</code> and <code>7</code> for Sunday, and ranges like <code>FRI-SUN</code> must map Sunday to <code>7</code> (<code>5..7</code>) rather than failing with <code>start &gt; end</code>.</li><li><strong>Offset step syntax</strong>: Expressions such as <code>5/15 * * * *</code> expand across <code>5, 20, 35, 50</code>, not just minute <code>5</code>.</li><li><strong>Windows ScheduledTask limits</strong>: PowerShell <code>New-ScheduledTaskTrigger</code> cannot represent arbitrary multi-hour ranges like <code>0 9-17 * * 1-5</code> in a single trigger, so transpilers must surface explicit warnings instead of silently dropping hours.</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>Our Free Browser Sandbox validates individual five-field cron expressions and <code>@macros</code>, checks impossible dates, flags DST and overlap risks, computes the next five UTC runs, and previews single-job hardened output for <code>crontab</code>, <code>systemd</code>, GitHub Actions, and Windows PowerShell.</p>
+    <p>When you need to audit an entire repository at once, the <code>$7.00</code> Pro Offline CLI Kit adds recursive multi-format scanning (<code>job_preflight.py --scan-dir</code>) across <code>crontab</code>, <code>.github/workflows/*.yml</code>, <code>systemd</code> <code>.timer</code>/<code>.service</code> pairs, and <code>jobs.json</code>, a 24-hour fleet thundering-herd collision and peak RAM matrix, valid SARIF 2.1.0 output for GitHub Code Scanning, and the batch <code>schedule_transpiler.py</code> generator with full <code>unittest</code> coverage.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_m8baqKOkQCmC3omjWjnvBXb0yo4bnOmb9JuVI1KT68O" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/best-board-games-for-kids-a-beginner-s-guide-by--292/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Kids Board Games by Age &amp; Complexity (2026)</div></a><a href="https://nuan2779.github.io/auto-tools/products/coding-snapsta-430-free-zero-dependency-html-css-447/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">template_pack &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Zero-Dep HTML/CSS UI Section &amp; Page Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-json-tools-privacy-first-json-formatter--436/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Local JSON Diff, TypeScript &amp; CSV Workbench</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>

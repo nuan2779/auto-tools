@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</title>
+  <meta name="description" content="Validate 5-field POSIX cron schedules, catch overlap, DST, unescaped percent, and DOM/DOW OR traps, and transpile hardened crontab, systemd, GitHub Actions, and Windows Task configs.">
+  <meta property="og:title" content="Cron, Systemd & CI Job Preflight + Transpiler Kit">
+  <meta property="og:description" content="Free single-job browser validator + $7 Pro offline multi-format scanner (crontab, systemd, GitHub Actions), 24h fleet collision matrix, and SARIF 2.1.0 CI gate.">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 18px 64px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    h1 { margin: 10px 0 6px; font-size: 27px; }
+    .sub { color: var(--muted); margin: 0 0 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--ink);
+      font: inherit;
+    }
+    textarea, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    textarea { min-height: 88px; }
+    pre {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre-wrap;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .finding { border-left: 4px solid var(--warn); padding: 8px 12px; background: #0b1220; border-radius: 6px; margin-bottom: 8px; font-size: 13.5px; }
+    .finding.critical, .finding.high { border-left-color: var(--err); }
+    .finding.ok { border-left-color: var(--ok); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/blog/cron-systemd-ci-job-preflight-transpiler-450/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://buy.polar.sh/polar_cl_m8baqKOkQCmC3omjWjnvBXb0yo4bnOmb9JuVI1KT68O" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="wrap">
+    <header class="card">
+      <span class="badge">Free Browser Single-Job Sandbox &bull; $7.00 Pro Offline Fleet CLI</span>
+      <h1>Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</h1>
+      <p class="sub">
+        Validate 5-field POSIX cron schedules and <code>@macros</code>, spot silent overlap, DST, unescaped <code>%</code>, and DOM+DOW OR bugs,
+        and preview hardened <code>crontab</code>, <code>systemd</code>, <code>GitHub Actions</code>, or <code>Windows ScheduledTask</code> configs.
+        Independent toolkit (not affiliated with <code>AutoIDM/pdt</code>).
+      </p>
+    </header>
+
+    <section class="card" aria-label="Single-Job Sandbox">
+      <div class="grid">
+        <div>
+          <label for="jobIdInput">Job ID</label>
+          <input id="jobIdInput" type="text" value="nightly-db-backup" oninput="runSandbox()">
+        </div>
+        <div>
+          <label for="cronInput">5-Field Cron or @macro</label>
+          <input id="cronInput" type="text" value="0 2 * * *" oninput="runSandbox()">
+        </div>
+        <div>
+          <label for="tzInput">Timezone</label>
+          <input id="tzInput" type="text" value="America/New_York" oninput="runSandbox()">
+        </div>
+        <div>
+          <label for="durInput">Expected Duration (sec)</label>
+          <input id="durInput" type="number" min="0" value="900" oninput="runSandbox()">
+        </div>
+        <div>
+          <label for="timeoutInput">Timeout (sec, 0 = missing)</label>
+          <input id="timeoutInput" type="number" min="0" value="1800" oninput="runSandbox()">
+        </div>
+        <div>
+          <label for="targetSelect">Transpile Target</label>
+          <select id="targetSelect" onchange="runSandbox()">
+            <option value="crontab">Hardened Crontab (flock + timeout)</option>
+            <option value="systemd">systemd (.service + .timer)</option>
+            <option value="github-actions">GitHub Actions Workflow YAML</option>
+            <option value="windows-task">Windows ScheduledTask PowerShell</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label for="cmdInput">Job Command</label>
+        <textarea id="cmdInput" oninput="runSandbox()">pg_dump app_prod > /backups/app_$(date +%F).sql</textarea>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary" onclick="loadExample()">Load Example (Nightly Backup)</button>
+        <button type="button" onclick="loadDomDowTrap()">Load DOM+DOW OR Trap (15 * 1)</button>
+        <button type="button" onclick="loadBrokenFeb31()">Load Broken Date (0 0 31 2 *)</button>
+        <button type="button" onclick="copyOutput()">Copy Transpiled Config</button>
+      </div>
+    </section>
+
+    <div class="split">
+      <section class="card">
+        <h2>Preflight Diagnostics &amp; Next 5 UTC Runs</h2>
+        <div id="findingsBox">
+          <div class="finding high"><strong>[HIGH] SHELL_INJECTION_RISK</strong>: Command contains risky shell substitution or destructive pattern.</div>
+          <div class="finding"><strong>[MEDIUM] DST_AMBIGUOUS_LOCAL_HOUR</strong>: Non-UTC timezone 'America/New_York' runs in 01:00-02:59 DST window; schedule in UTC.</div>
+          <div class="finding"><strong>[INFO] PERCENT_ESCAPED</strong>: Literal '%' detected; transpiler auto-escapes to '\%' (crontab) and '%%' (systemd).</div>
+        </div>
+        <h3 style="font-size: 14px; color: var(--muted); margin: 14px 0 6px;">Next 5 Deterministic UTC Runs</h3>
+        <pre id="runsPreview">2026-01-01T02:00:00Z
+2026-01-02T02:00:00Z
+2026-01-03T02:00:00Z
+2026-01-04T02:00:00Z
+2026-01-05T02:00:00Z</pre>
+      </section>
+
+      <section class="card">
+        <h2>Hardened Config Preview</h2>
+        <pre id="configPreview"># Generated single-job hardened crontab
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+TZ=UTC
+0 2 * * * flock -n /tmp/nightly-db-backup.lock timeout -k 10s 1800s pg_dump app_prod &gt; /backups/app_$(date +\%F).sql</pre>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Free Browser Sandbox vs $7.00 Pro Offline CLI Bundle</h2>
+      <table>
+        <thead>
+          <tr><th>Capability</th><th>Free Browser Sandbox</th><th>$7.00 Pro CLI Kit (.zip on Polar.sh)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Single 5-field cron &amp; @macro validation + next 5 UTC runs</td><td>Included</td><td>Included (<code>cron_engine.py</code>)</td></tr>
+          <tr><td>Scan entire repo (<code>crontab</code>, <code>.github/workflows/*.yml</code>, <code>systemd *.timer/.service</code>, <code>jobs.json</code>)</td><td>Single job only</td><td>Included (<code>job_preflight.py --scan-dir</code>)</td></tr>
+          <tr><td>24h fleet thundering-herd collision &amp; peak RAM matrix</td><td>Not included</td><td>Included (<code>fleet_matrix</code>)</td></tr>
+          <tr><td>SARIF 2.1.0 output + CI exit gates (<code>--fail-on high</code>)</td><td>Not included</td><td>Included (<code>--format sarif</code>)</td></tr>
+          <tr><td>Batch transpiler (<code>--target all</code>) + <code>unittest</code> suite</td><td>Single preview</td><td>Included (<code>schedule_transpiler.py</code> + <code>test_job_kit.py</code>)</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const MACROS = {
+      "@hourly": "0 * * * *",
+      "@daily": "0 0 * * *",
+      "@midnight": "0 0 * * *",
+      "@weekly": "0 0 * * 0",
+      "@monthly": "0 0 1 * *",
+      "@yearly": "0 0 1 1 *",
+      "@annually": "0 0 1 1 *"
+    };
+    const MONTH_NAMES = { JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12 };
+    const DOW_NAMES = { SUN:0,MON:1,TUE:2,WED:3,THU:4,FRI:5,SAT:6 };
+    const DOW_SYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    const DOW_PS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function replaceNamed(tok, names, allowSun7) {
+      const up = tok.trim().toUpperCase();
+      if (Object.prototype.hasOwnProperty.call(names, up)) return names[up];
+      if (!/^\d+$/.test(up)) throw new Error("Invalid token: " + tok);
+      const val = Number(up);
+      if (allowSun7 && val === 7) return 7;
+      return val;
+    }
+
+    function parseField(fieldStr, minVal, maxVal, names, isDow) {
+      const raw = fieldStr.trim();
+      if (!raw) throw new Error("Empty cron field");
+      if (/[?LW#]/.test(raw)) throw new Error("Unsupported Quartz token in POSIX 5-field cron: " + raw);
+      const out = new Set();
+      for (const rawPart of raw.split(",")) {
+        const part = rawPart.trim();
+        if (!part) throw new Error("Empty list item in: " + raw);
+        let step = 1;
+        let base = part;
+        if (part.indexOf("/") !== -1) {
+          const pieces = part.split("/");
+          if (pieces.length !== 2 || !/^\d+$/.test(pieces[1])) throw new Error("Invalid step: " + part);
+          step = Number(pieces[1]);
+          if (step <= 0) throw new Error("Step must be > 0 in: " + part);
+          base = pieces[0].trim();
+        }
+        let start, end;
+        if (base === "*") {
+          start = minVal; end = maxVal;
+        } else if (base.indexOf("-") !== -1) {
+          const bounds = base.split("-");
+          if (bounds.length !== 2) throw new Error("Invalid range: " + base);
+          start = replaceNamed(bounds[0], names || {}, isDow);
+          end = replaceNamed(bounds[1], names || {}, isDow);
+          if (isDow && bounds[1].trim().toUpperCase() === "SUN" && start > 0) end = 7;
+          if (start > end) throw new Error("Range start > end in: " + part);
+        } else {
+          start = replaceNamed(base, names || {}, isDow);
+          end = part.indexOf("/") !== -1 ? maxVal : start;
+        }
+        const upper = isDow ? 7 : maxVal;
+        if (start < minVal || end > upper) throw new Error("Value out of bounds in: " + part);
+        for (let v = start; v <= end; v += step) {
+          out.add(isDow && v === 7 ? 0 : v);
+        }
+      }
+      if (out.size === 0) throw new Error("Cron field produced empty set: " + raw);
+      return { values: Array.from(out).sort(function(a,b){return a-b;}), isWildcard: raw === "*" };
+    }
+
+    function daysInMonth2024(m) {
+      return [0,31,29,31,30,31,30,31,31,30,31,30,31][m];
+    }
+
+    function parseCronJs(expr) {
+      const raw = String(expr || "").trim();
+      if (!raw) throw new Error("Cron expression is empty.");
+      const norm = MACROS[raw.toLowerCase()] || raw;
+      const parts = norm.split(/\s+/);
+      if (parts.length !== 5) throw new Error("Expected 5 cron fields, got " + parts.length);
+      const minF = parseField(parts[0], 0, 59, null, false);
+      const hourF = parseField(parts[1], 0, 23, null, false);
+      const domF = parseField(parts[2], 1, 31, null, false);
+      const monF = parseField(parts[3], 1, 12, MONTH_NAMES, false);
+      const dowF = parseField(parts[4], 0, 6, DOW_NAMES, true);
+
+      let feasible = false;
+      for (const m of monF.values) {
+        const dim = daysInMonth2024(m);
+        if (domF.values.some(function(d){ return d <= dim; })) { feasible = true; break; }
+      }
+      if (!feasible) throw new Error("Impossible calendar date combination (e.g. Feb 30/31 or Apr 31).");
+
+      return {
+        raw: raw,
+        normalized: norm,
+        minutes: minF.values,
+        hours: hourF.values,
+        doms: domF.values,
+        months: monF.values,
+        dows: dowF.values,
+        domWild: domF.isWildcard,
+        dowWild: dowF.isWildcard,
+        domDowOr: !domF.isWildcard && !dowF.isWildcard
+      };
+    }
+
+    function computeNextRunsJs(parsed, count) {
+      const start = new Date(Date.UTC(2026, 0, 1, 0, 0, 0));
+      let cur = new Date(start.getTime() + 60000);
+      const deadline = Date.UTC(2034, 0, 1, 0, 0, 0);
+      const minSet = new Set(parsed.minutes);
+      const hourSet = new Set(parsed.hours);
+      const domSet = new Set(parsed.doms);
+      const monSet = new Set(parsed.months);
+      const dowSet = new Set(parsed.dows);
+      const out = [];
+      let safety = 0;
+
+      while (cur.getTime() <= deadline && out.length < count && safety < 500000) {
+        safety += 1;
+        const mon = cur.getUTCMonth() + 1;
+        if (!monSet.has(mon)) {
+          cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth() + 1, 1, 0, 0, 0));
+          continue;
+        }
+        const domOk = domSet.has(cur.getUTCDate());
+        const dowOk = dowSet.has(cur.getUTCDay());
+        const dayOk = parsed.domDowOr ? (domOk || dowOk) : (domOk && dowOk);
+        if (!dayOk) {
+          cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate() + 1, 0, 0, 0));
+          continue;
+        }
+        const h = cur.getUTCHours();
+        if (!hourSet.has(h)) {
+          const nextH = parsed.hours.find(function(x){ return x > h; });
+          if (nextH !== undefined) {
+            cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate(), nextH, parsed.minutes[0], 0));
+          } else {
+            cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate() + 1, 0, 0, 0));
+          }
+          continue;
+        }
+        const mi = cur.getUTCMinutes();
+        if (!minSet.has(mi)) {
+          const nextM = parsed.minutes.find(function(x){ return x > mi; });
+          if (nextM !== undefined) {
+            cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate(), h, nextM, 0));
+          } else {
+            const nextH = parsed.hours.find(function(x){ return x > h; });
+            if (nextH !== undefined) {
+              cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate(), nextH, parsed.minutes[0], 0));
+            } else {
+              cur = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth(), cur.getUTCDate() + 1, 0, 0, 0));
+            }
+          }
+          continue;
+        }
+        out.push(cur.toISOString().replace(".000Z", "Z"));
+        cur = new Date(cur.getTime() + 60000);
+      }
+      return out;
+    }
+
+    function fmtSystemdList(vals, fullLen) {
+      if (vals.length === fullLen) return "*";
+      return vals.map(function(v){ return String(v).padStart(2, "0"); }).join(",");
+    }
+
+    function buildTargetConfig(parsed, jobId, cmd, timeoutSec, target) {
+      const safeId = (jobId || "job").replace(/[^a-zA-Z0-9_.-]+/g, "-").replace(/^-|-$/g, "") || "job";
+      const tSec = timeoutSec > 0 ? timeoutSec : 300;
+      if (target === "crontab") {
+        const escaped = cmd.replace(/(?<!\\)%/g, "\\%");
+        return "# Generated single-job hardened crontab\nSHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nTZ=UTC\n" +
+          parsed.normalized + " flock -n /tmp/" + safeId + ".lock timeout -k 10s " + tSec + "s " + escaped;
+      }
+      if (target === "systemd") {
+        const mo = fmtSystemdList(parsed.months, 12);
+        const h = fmtSystemdList(parsed.hours, 24);
+        const mi = fmtSystemdList(parsed.minutes, 60);
+        let calLines = "";
+        if (parsed.domDowOr) {
+          const dom = fmtSystemdList(parsed.doms, 31);
+          const dow = parsed.dows.map(function(d){ return DOW_SYS[d]; }).join(",");
+          calLines = "# Dual OnCalendar triggers preserve POSIX DOM-OR-DOW semantics\nOnCalendar=*-" + mo + "-" + dom + " " + h + ":" + mi + ":00\nOnCalendar=" + dow + " *-" + mo + "-* " + h + ":" + mi + ":00";
+        } else {
+          const dom = parsed.domWild ? "*" : fmtSystemdList(parsed.doms, 31);
+          const dowPrefix = parsed.dowWild ? "" : (parsed.dows.map(function(d){ return DOW_SYS[d]; }).join(",") + " ");
+          calLines = "OnCalendar=" + dowPrefix + "*-" + mo + "-" + dom + " " + h + ":" + mi + ":00";
+        }
+        const sysCmd = cmd.replace(/%/g, "%%");
+        return "# " + safeId + ".service\n[Service]\nType=oneshot\nTimeoutStartSec=" + tSec + "s\nExecStart=/bin/bash -lc " + JSON.stringify(sysCmd) + "\n\n# " + safeId + ".timer\n[Timer]\n" + calLines + "\nPersistent=true\nRandomizedDelaySec=30s";
+      }
+      if (target === "github-actions") {
+        const tMin = Math.max(1, Math.ceil(tSec / 60));
+        return "name: " + safeId + "\non:\n  schedule:\n    - cron: '" + parsed.normalized + "'\n  workflow_dispatch: {}\nconcurrency:\n  group: scheduled-" + safeId + "\n  cancel-in-progress: false\njobs:\n  run:\n    runs-on: ubuntu-latest\n    timeout-minutes: " + tMin + "\n    steps:\n      - uses: actions/checkout@v4\n      - run: " + JSON.stringify(cmd);
+      }
+      const warn = [];
+      if (parsed.months.length !== 12 || !parsed.domWild) {
+        warn.push("# WARNING: Windows New-ScheduledTaskTrigger cannot natively express arbitrary month/day-of-month lists.");
+      }
+      if (parsed.hours.length > 1 && parsed.hours.length !== 24) {
+        warn.push("# WARNING: Multiple specific hours cannot map to one ScheduledTaskTrigger.");
+      }
+      const at = String(parsed.hours[0]).padStart(2, "0") + ":" + String(parsed.minutes[0]).padStart(2, "0");
+      let trig = "$trigger = New-ScheduledTaskTrigger -Daily -At '" + at + "'";
+      if (parsed.hours.length === 24 && parsed.minutes.length < 60) {
+        const sortedM = parsed.minutes;
+        if (!parsed.dowWild && parsed.dows.length < 7) {
+          warn.push("# WARNING: Windows -RepetitionInterval cannot restrict DaysOfWeek; trigger would run every day.");
+        }
+        if (sortedM.length > 1) {
+          const diffs = new Set();
+          for (let i = 0; i < sortedM.length - 1; i++) diffs.add(sortedM[i + 1] - sortedM[i]);
+          diffs.add(60 - sortedM[sortedM.length - 1] + sortedM[0]);
+          if (diffs.size > 1) {
+            warn.push("# WARNING: Non-uniform minute list cannot map cleanly to one fixed -RepetitionInterval.");
+          }
+        }
+        const intervalMin = sortedM.length > 1 ? (sortedM[1] - sortedM[0]) : 60;
+        trig = "$trigger = New-ScheduledTaskTrigger -Once -At '00:" + String(sortedM[0]).padStart(2, "0") + "' -RepetitionInterval (New-TimeSpan -Minutes " + intervalMin + ")";
+      } else if (!parsed.dowWild && parsed.dows.length < 7) {
+        trig = "$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek " + parsed.dows.map(function(d){ return DOW_PS[d]; }).join(",") + " -At '" + at + "'";
+      }
+      const psCmd = cmd.replace(/'/g, "''");
+      return (warn.length ? warn.join("\n") + "\n" : "") +
+        "$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -Command " + psCmd + "'\n" +
+        trig + "\n" +
+        "$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds " + tSec + ") -MultipleInstances IgnoreNew\n" +
+        "Register-ScheduledTask -TaskName '" + safeId + "' -Action $action -Trigger $trigger -Settings $settings -Force";
+    }
+
+    function runSandbox() {
+      const jobId = document.getElementById("jobIdInput").value;
+      const expr = document.getElementById("cronInput").value;
+      const tz = (document.getElementById("tzInput").value || "UTC").trim();
+      const dur = Math.max(0, Number(document.getElementById("durInput").value) || 0);
+      const timeoutSec = Math.max(0, Number(document.getElementById("timeoutInput").value) || 0);
+      const target = document.getElementById("targetSelect").value;
+      const cmd = document.getElementById("cmdInput").value.trim();
+
+      const findingsEl = document.getElementById("findingsBox");
+      const runsEl = document.getElementById("runsPreview");
+      const cfgEl = document.getElementById("configPreview");
+
+      let parsed;
+      try {
+        parsed = parseCronJs(expr);
+      } catch (err) {
+        findingsEl.innerHTML = '<div class="finding critical"><strong>[CRITICAL] INVALID_CRON</strong>: ' + escapeHtml(err.message) + "</div>";
+        runsEl.textContent = "(no valid runs)";
+        cfgEl.textContent = "# Fix cron expression errors before transpiling.";
+        return;
+      }
+
+      const runs = computeNextRunsJs(parsed, 5);
+      runsEl.textContent = runs.length ? runs.join("\n") : "(no runs within 8-year horizon)";
+      cfgEl.textContent = buildTargetConfig(parsed, jobId, cmd || "echo ok", timeoutSec, target);
+
+      const findings = [];
+      if (!cmd) {
+        findings.push({ cls: "critical", msg: "<strong>[CRITICAL] EMPTY_COMMAND</strong>: Specify an executable command." });
+      }
+      if (/(?:\$\(|`[^`]+`|\|\s*(?:sh|bash)\b|rm\s+-rf\s+\/)/.test(cmd)) {
+        findings.push({ cls: "high", msg: "<strong>[HIGH] SHELL_INJECTION_RISK</strong>: Command contains risky shell substitution or destructive pattern." });
+      }
+      if (parsed.domDowOr) {
+        findings.push({ cls: "", msg: "<strong>[WARNING] DOM_DOW_OR_SEMANTICS</strong>: POSIX cron triggers when EITHER day-of-month OR day-of-week matches (systemd uses dual OnCalendar lines)." });
+      }
+      if (timeoutSec <= 0) {
+        findings.push({ cls: "", msg: "<strong>[MEDIUM] MISSING_TIMEOUT</strong>: Timeout is 0/unset; transpiler falls back to 300s safeguard." });
+      }
+      if (tz.toUpperCase() !== "UTC" && parsed.hours.some(function(h){ return h === 1 || h === 2; })) {
+        findings.push({ cls: "", msg: "<strong>[MEDIUM] DST_AMBIGUOUS_LOCAL_HOUR</strong>: Non-UTC timezone '" + escapeHtml(tz) + "' runs in 01:00-02:59 DST window; schedule in UTC." });
+      }
+      if (runs.length >= 2 && dur > 0) {
+        const gapSec = (Date.parse(runs[1]) - Date.parse(runs[0])) / 1000;
+        if (dur >= gapSec) {
+          findings.push({ cls: "high", msg: "<strong>[HIGH] OVERLAP_RISK</strong>: Duration (" + dur + "s) >= interval (" + gapSec + "s). Hardened output adds flock/concurrency guard." });
+        }
+      }
+      if (/(?<!\\)%/.test(cmd)) {
+        findings.push({ cls: "", msg: "<strong>[INFO] PERCENT_ESCAPED</strong>: Literal '%' detected; transpiler auto-escapes to '\\%' (crontab) and '%%' (systemd)." });
+      }
+      if (!findings.length) {
+        findings.push({ cls: "ok", msg: "<strong>[PASS]</strong> Schedule and command passed single-job preflight checks." });
+      }
+      findingsEl.innerHTML = findings.map(function(f){ return '<div class="finding ' + f.cls + '">' + f.msg + "</div>"; }).join("");
+    }
+
+    function loadExample() {
+      document.getElementById("jobIdInput").value = "nightly-db-backup";
+      document.getElementById("cronInput").value = "0 2 * * *";
+      document.getElementById("tzInput").value = "America/New_York";
+      document.getElementById("durInput").value = "900";
+      document.getElementById("timeoutInput").value = "1800";
+      document.getElementById("cmdInput").value = "pg_dump app_prod > /backups/app_$(date +%F).sql";
+      runSandbox();
+    }
+
+    function loadDomDowTrap() {
+      document.getElementById("jobIdInput").value = "invoice-reconcile";
+      document.getElementById("cronInput").value = "0 0 15 * 1";
+      document.getElementById("tzInput").value = "UTC";
+      document.getElementById("durInput").value = "180";
+      document.getElementById("timeoutInput").value = "600";
+      document.getElementById("targetSelect").value = "systemd";
+      document.getElementById("cmdInput").value = "python3 /opt/billing/reconcile.py";
+      runSandbox();
+    }
+
+    function loadBrokenFeb31() {
+      document.getElementById("jobIdInput").value = "broken-monthly";
+      document.getElementById("cronInput").value = "0 0 31 2 *";
+      document.getElementById("tzInput").value = "UTC";
+      document.getElementById("durInput").value = "60";
+      document.getElementById("timeoutInput").value = "300";
+      document.getElementById("cmdInput").value = "echo unreachable";
+      runSandbox();
+    }
+
+    function copyOutput() {
+      const text = document.getElementById("configPreview").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+      }
+    }
+
+    runSandbox();
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_m8baqKOkQCmC3omjWjnvBXb0yo4bnOmb9JuVI1KT68O" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/best-board-games-for-kids-a-beginner-s-guide-by--292/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Kids Board Games by Age &amp; Complexity (2026)</div></a><a href="https://nuan2779.github.io/auto-tools/products/coding-snapsta-430-free-zero-dependency-html-css-447/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">template_pack &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Zero-Dep HTML/CSS UI Section &amp; Page Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-json-tools-privacy-first-json-formatter--436/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Local JSON Diff, TypeScript &amp; CSV Workbench</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
