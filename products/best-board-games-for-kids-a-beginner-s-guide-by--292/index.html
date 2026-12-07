@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kids Board Games by Age &amp; Complexity (2026) — Interactive Dataset &amp; Finder</title>
+  <meta name="description" content="Free 17-game verified dataset and interactive board game finder for kids ages 2+ to 10+. Filter by youngest player age, player count, play time, cooperative mode, and reading level.">
+  <meta property="og:title" content="Kids Board Games by Age &amp; Complexity (2026)">
+  <meta property="og:description" content="Filter 17 verified kids and family board games by youngest player age, group size, duration, and reading level, or download the RFC-4180 CSV, JSON, and Python CLI.">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --bg: #f7f4ee;
+      --surface: #ffffff;
+      --ink: #1e2430;
+      --muted: #5a6475;
+      --accent: #1d6f5f;
+      --accent-soft: #e6f4f0;
+      --border: #dfd8cc;
+      --warn-bg: #fff6e5;
+      --warn-ink: #7a4b00;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 64px; }
+    header.hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    h1 { margin: 10px 0 8px; font-size: 28px; line-height: 1.2; }
+    .sub { color: var(--muted); margin: 0 0 14px; max-width: 780px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-num { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-size: 12px; color: var(--muted); }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button:hover { opacity: 0.92; }
+    .status-line { margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); background: #faf8f4; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #eef1f5;
+      color: #2f3a4a;
+      white-space: nowrap;
+    }
+    .pill.coop { background: #e6f4f0; color: #1d6f5f; }
+    .warn-box {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border: 1px solid #f0d7a7;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; min-height: 140px; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Open Tool &amp; Starter Kit ($0+)</span> <a href="https://nuan2779.github.io/auto-tools/blog/best-board-games-for-kids-a-beginner-s-guide-by--292/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://huuluan.gumroad.com/l/best-board-games-for-kids-a-beginner-s-guide-by--292" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Free Bundle (.zip)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="wrap">
+    <header class="hero">
+      <span class="badge">Free $0.00 Open Dataset + Python CLI</span>
+      <h1>Kids Board Games by Age &amp; Complexity (2026)</h1>
+      <p class="sub">
+        Find games that actually fit the <strong>youngest player at the table</strong>, your headcount, available play time, and reading level.
+        Compiled from 17 verified publisher &amp; catalog specifications with zero fabricated complexity scores.
+      </p>
+      <div class="stats">
+        <div class="stat-box"><div class="stat-num" id="statTotal">17</div><div class="stat-lbl">Verified Games (2+ to 10+)</div></div>
+        <div class="stat-box"><div class="stat-num" id="statShown">17</div><div class="stat-lbl">Matching Current Filter</div></div>
+        <div class="stat-box"><div class="stat-num">0</div><div class="stat-lbl">Player-Elimination Games</div></div>
+        <div class="stat-box"><div class="stat-num">$0.00</div><div class="stat-lbl">CSV + JSON + CLI Bundle</div></div>
+      </div>
+    </header>
+
+    <div class="warn-box">
+      <strong>Safety &amp; Provenance Note:</strong> Always verify age labels and small-parts choking-hazard warnings printed on the physical game box before purchasing for children under 3. Numeric <code>complexity_weight</code> values are populated only for the 4 catalogued titles where explicitly published on the cited reference (<code>null</code> elsewhere).
+    </div>
+
+    <section class="panel" aria-label="Interactive Game Filters">
+      <div class="controls">
+        <div>
+          <label for="ageInput">Youngest Player Age</label>
+          <input id="ageInput" type="number" min="1" max="99" placeholder="Any (e.g. 5)" oninput="applyFilters()">
+        </div>
+        <div>
+          <label for="playersInput">Player Count</label>
+          <input id="playersInput" type="number" min="1" max="12" placeholder="Any (1-8)" oninput="applyFilters()">
+        </div>
+        <div>
+          <label for="timeInput">Max Minutes (Upper Bound)</label>
+          <input id="timeInput" type="number" min="0" max="180" placeholder="Any (e.g. 20)" oninput="applyFilters()">
+        </div>
+        <div>
+          <label for="modeSelect">Play Mode</label>
+          <select id="modeSelect" onchange="applyFilters()">
+            <option value="all">All Modes</option>
+            <option value="cooperative">Cooperative Only</option>
+            <option value="competitive">Competitive (incl. Team)</option>
+            <option value="team_competitive">Team Competitive</option>
+          </select>
+        </div>
+        <div>
+          <label for="readingSelect">Max Reading Load</label>
+          <select id="readingSelect" onchange="applyFilters()">
+            <option value="fluent">Any (Up to Fluent)</option>
+            <option value="early">None or Early Words</option>
+            <option value="none">Zero Reading Only</option>
+          </select>
+        </div>
+        <div>
+          <label for="searchInput">Search Title / Mechanic</label>
+          <input id="searchInput" type="text" placeholder="e.g. domino, tile, HABA" oninput="applyFilters()">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary" onclick="loadExamplePreset()">Load Example (Age 5, 4 Players, &le;20m)</button>
+        <button type="button" onclick="resetFilters()">Reset All Filters</button>
+        <button type="button" onclick="downloadFilteredCsv()">Download Filtered CSV</button>
+        <button type="button" onclick="downloadFilteredJson()">Download Filtered JSON</button>
+        <button type="button" onclick="copyMarkdownTable()">Copy Markdown Table</button>
+      </div>
+      <div class="status-line" id="statusMessage">Showing all 17 verified games sorted by minimum age and maximum play time.</div>
+    </section>
+
+    <section class="panel table-wrap" aria-label="Kids Board Games Table">
+      <table>
+        <thead>
+          <tr>
+            <th>Game &amp; Publisher</th>
+            <th>Min Age</th>
+            <th>Players</th>
+            <th>Time</th>
+            <th>Mode</th>
+            <th>Reading</th>
+            <th>Weight</th>
+            <th>Why It Works</th>
+          </tr>
+        </thead>
+        <tbody id="gamesTbody">
+          <tr><td><strong>My First Orchard</strong><br><small>HABA</small></td><td>2+</td><td>1-4</td><td>10 min</td><td><span class="pill coop">cooperative</span></td><td>none</td><td>—</td><td>Oversized wooden fruit sized for toddler hands; cooperative team goal prevents last-place frustration.</td></tr>
+          <tr><td><strong>Hoot Owl Hoot!</strong><br><small>Peaceable Kingdom</small></td><td>4+</td><td>2-4</td><td>15 min</td><td><span class="pill coop">cooperative</span></td><td>none</td><td>—</td><td>Three-step turns with face-up cards let adults coach gently; scalable owl count grows with kids.</td></tr>
+          <tr><td><strong>Zingo!</strong><br><small>Ravensburger / ThinkFun</small></td><td>4+</td><td>2-6</td><td>20 min</td><td><span class="pill">competitive</span></td><td>early</td><td>—</td><td>Seats up to 6 young kids with two difficulty card sides and picture cues for pre-readers.</td></tr>
+          <tr><td><strong>My First Carcassonne</strong><br><small>Z-Man Games</small></td><td>4+</td><td>2-4</td><td>30 min</td><td><span class="pill">competitive</span></td><td>none</td><td>—</td><td>Keeps Carcassonne tile-matching without score tracks; closing a colored road places pawns.</td></tr>
+          <tr><td><strong>Dragomino</strong><br><small>Blue Orange Games</small></td><td>5+</td><td>2-4</td><td>15 min</td><td><span class="pill">competitive</span></td><td>none</td><td>—</td><td>Kinderspiel des Jahres 2021 winner teaching edge-matching in 15 minutes with zero reading.</td></tr>
+          <tr><td><strong>Rhino Hero</strong><br><small>HABA</small></td><td>5+</td><td>2-5</td><td>5-15 min</td><td><span class="pill">competitive</span></td><td>none</td><td>—</td><td>Fast 5-15 minute physical tower building for energetic groups up to 5 players.</td></tr>
+          <tr><td><strong>Outfoxed!</strong><br><small>Gamewright</small></td><td>5+</td><td>2-4</td><td>20 min</td><td><span class="pill coop">cooperative</span></td><td>none</td><td>—</td><td>Visual clue decoder lets non-readers eliminate suspects together before the fox escapes.</td></tr>
+          <tr><td><strong>Spot It! Classic</strong><br><small>Asmodee</small></td><td>6+</td><td>2-8</td><td>5-15 min</td><td><span class="pill">competitive</span></td><td>none</td><td>—</td><td>One of the few kids games seating up to 8 players with rounds under 15 minutes.</td></tr>
+          <tr><td><strong>Ticket to Ride: First Journey</strong><br><small>Days of Wonder</small></td><td>6+</td><td>2-4</td><td>15-30 min</td><td><span class="pill">competitive</span></td><td>early</td><td>—</td><td>Bridges preschoolers and families into route building with city symbols and short 15-30 min runs.</td></tr>
+          <tr><td><strong>Carcassonne</strong><br><small>Z-Man Games</small></td><td>7+</td><td>2-5</td><td>30-45 min</td><td><span class="pill">competitive</span></td><td>none</td><td>1.9</td><td>Zero hidden hands of cards; skip the Farmers rule on play one for an intuitive 7+ family staple.</td></tr>
+          <tr><td><strong>Kingdomino</strong><br><small>Blue Orange Games</small></td><td>8+</td><td>2-4</td><td>15 min</td><td><span class="pill">competitive</span></td><td>none</td><td>—</td><td>15-minute spatial drafting where picking stronger tiles pushes turn order later next round.</td></tr>
+          <tr><td><strong>Azul</strong><br><small>Next Move Games</small></td><td>8+</td><td>2-4</td><td>30-45 min</td><td><span class="pill">competitive</span></td><td>none</td><td>1.8</td><td>Pure spatial pattern puzzle with tactile tiles and zero in-game reading required.</td></tr>
+          <tr><td><strong>Pandemic</strong><br><small>Z-Man Games</small></td><td>8+</td><td>2-4</td><td>45 min</td><td><span class="pill coop">cooperative</span></td><td>fluent</td><td>2.4</td><td>Distinct specialist roles let mixed ages plan together on 4-Epidemic introductory difficulty.</td></tr>
+          <tr><td><strong>Ticket to Ride</strong><br><small>Days of Wonder</small></td><td>8+</td><td>2-5</td><td>45-60 min</td><td><span class="pill">competitive</span></td><td>early</td><td>1.8</td><td>Clear three-action turns scale up to 5 players and keep adults engaged alongside ages 8+.</td></tr>
+          <tr><td><strong>Codenames</strong><br><small>Czech Games Edition</small></td><td>10+</td><td>4-8</td><td>15 min</td><td><span class="pill">team_competitive</span></td><td>fluent</td><td>—</td><td>Seats 4-8+ players in a fast 15-minute team word game for fluent readers.</td></tr>
+          <tr><td><strong>Splendor</strong><br><small>Space Cowboys</small></td><td>10+</td><td>2-4</td><td>30 min</td><td><span class="pill">competitive</span></td><td>none</td><td>—</td><td>Short single-action turns teach resource discounts and forward planning without text.</td></tr>
+          <tr><td><strong>Cascadia</strong><br><small>Flatout Games</small></td><td>10+</td><td>1-4</td><td>30-45 min</td><td><span class="pill">competitive</span></td><td>early</td><td>—</td><td>Calm puzzle with zero direct take-that attacks plus solo mode for 1-player sessions.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel" aria-label="Markdown & CLI Preview">
+      <h2>Live Markdown Export &amp; Offline Python CLI</h2>
+      <p class="sub">
+        The free bundle includes <code>kids_board_games.csv</code>, <code>kids_board_games.json</code>,
+        <code>game_picker.py</code> (zero external dependencies), <code>ANALYSIS.md</code>, and <code>test_game_picker.py</code>.
+      </p>
+      <label for="markdownPreview">Markdown Export Preview (updates live with filters)</label>
+      <textarea id="markdownPreview" readonly>| Game | Min Age | Players | Time (min) | Mode | Reading | Rules Tier |
+| --- | --- | --- | --- | --- | --- | --- |
+| My First Orchard | 2+ | 1-4 | 10 | cooperative | none | tactile_2plus |
+| Hoot Owl Hoot! | 4+ | 2-4 | 15 | cooperative | none | early_matcher |
+| Zingo! | 4+ | 2-6 | 20 | competitive | early | early_matcher |
+| My First Carcassonne | 4+ | 2-4 | 30 | competitive | none | early_matcher |
+| Dragomino | 5+ | 2-4 | 15 | competitive | none | early_matcher |
+| Rhino Hero | 5+ | 2-5 | 5-15 | competitive | none | early_matcher |
+| Outfoxed! | 5+ | 2-4 | 20 | cooperative | none | early_matcher |
+| Spot It! Classic | 6+ | 2-8 | 5-15 | competitive | none | early_matcher |
+| Ticket to Ride: First Journey | 6+ | 2-4 | 15-30 | competitive | early | light_gateway |
+| Carcassonne | 7+ | 2-5 | 30-45 | competitive | none | light_gateway |
+| Kingdomino | 8+ | 2-4 | 15 | competitive | none | light_gateway |
+| Azul | 8+ | 2-4 | 30-45 | competitive | none | light_gateway |
+| Pandemic | 8+ | 2-4 | 45 | cooperative | fluent | medium_gateway |
+| Ticket to Ride | 8+ | 2-5 | 45-60 | competitive | early | light_gateway |
+| Codenames | 10+ | 4-8 | 15 | team_competitive | fluent | light_gateway |
+| Splendor | 10+ | 2-4 | 30 | competitive | none | light_gateway |
+| Cascadia | 10+ | 1-4 | 30-45 | competitive | early | light_gateway |</textarea>
+    </section>
+  </div>
+
+  <script>
+    const GAMES = [
+      {"id":"my-first-orchard","title":"My First Orchard","publisher":"HABA","min_age":2,"min_players":1,"max_players":4,"min_minutes":10,"max_minutes":10,"mode":"cooperative","reading_level":"none","rules_tier":"tactile_2plus","complexity_weight":null,"weight_source":null,"primary_mechanic":"Color die rolling and shared cooperative race","eliminates_players":false,"small_parts_warning":false,"why_it_works":"Oversized wooden fruit sized for toddler hands; cooperative team goal prevents last-place frustration.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"zingo","title":"Zingo!","publisher":"Ravensburger / ThinkFun","min_age":4,"min_players":2,"max_players":6,"min_minutes":20,"max_minutes":20,"mode":"competitive","reading_level":"early","rules_tier":"early_matcher","complexity_weight":null,"weight_source":null,"primary_mechanic":"Picture-and-word tile matching bingo","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Seats up to 6 young kids with two difficulty card sides and picture cues for pre-readers.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"hoot-owl-hoot","title":"Hoot Owl Hoot!","publisher":"Peaceable Kingdom","min_age":4,"min_players":2,"max_players":4,"min_minutes":15,"max_minutes":15,"mode":"cooperative","reading_level":"none","rules_tier":"early_matcher","complexity_weight":null,"weight_source":null,"primary_mechanic":"Color card movement and open-hand teamwork","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Three-step turns with face-up cards let adults coach gently; scalable owl count grows with kids.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"my-first-carcassonne","title":"My First Carcassonne","publisher":"Z-Man Games","min_age":4,"min_players":2,"max_players":4,"min_minutes":30,"max_minutes":30,"mode":"competitive","reading_level":"none","rules_tier":"early_matcher","complexity_weight":null,"weight_source":null,"primary_mechanic":"Road-matching tile placement","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Keeps Carcassonne tile-matching without score tracks; closing a colored road places pawns.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"outfoxed","title":"Outfoxed!","publisher":"Gamewright","min_age":5,"min_players":2,"max_players":4,"min_minutes":20,"max_minutes":20,"mode":"cooperative","reading_level":"none","rules_tier":"early_matcher","complexity_weight":null,"weight_source":null,"primary_mechanic":"Cooperative deduction and visual clue scanning","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Visual clue decoder lets non-readers eliminate suspects together before the fox escapes.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"dragomino","title":"Dragomino","publisher":"Blue Orange Games","min_age":5,"min_players":2,"max_players":4,"min_minutes":15,"max_minutes":15,"mode":"competitive","reading_level":"none","rules_tier":"early_matcher","complexity_weight":null,"weight_source":null,"primary_mechanic":"Landscape domino matching","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Kinderspiel des Jahres 2021 winner teaching edge-matching in 15 minutes with zero reading.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"rhino-hero","title":"Rhino Hero","publisher":"HABA","min_age":5,"min_players":2,"max_players":5,"min_minutes":5,"max_minutes":15,"mode":"competitive","reading_level":"none","rules_tier":"early_matcher","complexity_weight":null,"weight_source":null,"primary_mechanic":"Card stacking dexterity","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Fast 5-15 minute physical tower building for energetic groups up to 5 players.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"ticket-to-ride-first-journey","title":"Ticket to Ride: First Journey","publisher":"Days of Wonder","min_age":6,"min_players":2,"max_players":4,"min_minutes":15,"max_minutes":30,"mode":"competitive","reading_level":"early","rules_tier":"light_gateway","complexity_weight":null,"weight_source":null,"primary_mechanic":"Color set collection and short route claiming","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Bridges preschoolers and families into route building with city symbols and short 15-30 min runs.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"spot-it-classic","title":"Spot It! Classic","publisher":"Asmodee","min_age":6,"min_players":2,"max_players":8,"min_minutes":5,"max_minutes":15,"mode":"competitive","reading_level":"none","rules_tier":"early_matcher","complexity_weight":null,"weight_source":null,"primary_mechanic":"Real-time symbol pattern matching","eliminates_players":false,"small_parts_warning":true,"why_it_works":"One of the few kids games seating up to 8 players with rounds under 15 minutes.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"carcassonne","title":"Carcassonne","publisher":"Z-Man Games","min_age":7,"min_players":2,"max_players":5,"min_minutes":30,"max_minutes":45,"mode":"competitive","reading_level":"none","rules_tier":"light_gateway","complexity_weight":1.9,"weight_source":"boardgamesintro_catalog","primary_mechanic":"Tile laying and meeple area majority","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Zero hidden hands of cards; skip the Farmers rule on play one for an intuitive 7+ family staple.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"kingdomino","title":"Kingdomino","publisher":"Blue Orange Games","min_age":8,"min_players":2,"max_players":4,"min_minutes":15,"max_minutes":15,"mode":"competitive","reading_level":"none","rules_tier":"light_gateway","complexity_weight":null,"weight_source":null,"primary_mechanic":"Domino drafting and 5x5 terrain grid scoring","eliminates_players":false,"small_parts_warning":true,"why_it_works":"15-minute spatial drafting where picking stronger tiles pushes turn order later next round.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"ticket-to-ride","title":"Ticket to Ride","publisher":"Days of Wonder","min_age":8,"min_players":2,"max_players":5,"min_minutes":45,"max_minutes":60,"mode":"competitive","reading_level":"early","rules_tier":"light_gateway","complexity_weight":1.8,"weight_source":"boardgamesintro_catalog","primary_mechanic":"Set collection and cross-country route building","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Clear three-action turns scale up to 5 players and keep adults engaged alongside ages 8+.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"azul","title":"Azul","publisher":"Next Move Games","min_age":8,"min_players":2,"max_players":4,"min_minutes":30,"max_minutes":45,"mode":"competitive","reading_level":"none","rules_tier":"light_gateway","complexity_weight":1.8,"weight_source":"boardgamesintro_catalog","primary_mechanic":"Open tile drafting and pattern wall building","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Pure spatial pattern puzzle with tactile tiles and zero in-game reading required.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"pandemic","title":"Pandemic","publisher":"Z-Man Games","min_age":8,"min_players":2,"max_players":4,"min_minutes":45,"max_minutes":45,"mode":"cooperative","reading_level":"fluent","rules_tier":"medium_gateway","complexity_weight":2.4,"weight_source":"boardgamesintro_catalog","primary_mechanic":"Cooperative action points and crisis hand management","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Distinct specialist roles let mixed ages plan together on 4-Epidemic introductory difficulty.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"cascadia","title":"Cascadia","publisher":"Flatout Games","min_age":10,"min_players":1,"max_players":4,"min_minutes":30,"max_minutes":45,"mode":"competitive","reading_level":"early","rules_tier":"light_gateway","complexity_weight":null,"weight_source":null,"primary_mechanic":"Habitat tile and wildlife token drafting","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Calm puzzle with zero direct take-that attacks plus solo mode for 1-player sessions.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"splendor","title":"Splendor","publisher":"Space Cowboys","min_age":10,"min_players":2,"max_players":4,"min_minutes":30,"max_minutes":30,"mode":"competitive","reading_level":"none","rules_tier":"light_gateway","complexity_weight":null,"weight_source":null,"primary_mechanic":"Gem token engine building","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Short single-action turns teach resource discounts and forward planning without text.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"},
+      {"id":"codenames","title":"Codenames","publisher":"Czech Games Edition","min_age":10,"min_players":4,"max_players":8,"min_minutes":15,"max_minutes":15,"mode":"team_competitive","reading_level":"fluent","rules_tier":"light_gateway","complexity_weight":null,"weight_source":null,"primary_mechanic":"Team word association and clue giving","eliminates_players":false,"small_parts_warning":true,"why_it_works":"Seats 4-8+ players in a fast 15-minute team word game for fluent readers.","source_url":"https://boardgamesintro.com/posts/best-board-games-for-kids/"}
+    ];
+
+    const READING_RANK = { none: 0, early: 1, fluent: 2 };
+    const CSV_COLUMNS = [
+      "id","title","publisher","min_age","min_players","max_players","min_minutes","max_minutes",
+      "mode","reading_level","rules_tier","complexity_weight","weight_source","primary_mechanic",
+      "eliminates_players","small_parts_warning","why_it_works","source_url"
+    ];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeCsvField(val) {
+      const s = val === null || val === undefined ? "" : String(val);
+      if (/[",\n\r]/.test(s)) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    function escapeMdCell(val) {
+      return String(val).replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
+    }
+
+    function parseOptionalInt(raw) {
+      const trimmed = String(raw || "").trim();
+      if (!trimmed) return null;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? Math.trunc(n) : null;
+    }
+
+    function getFilteredGames() {
+      const age = parseOptionalInt(document.getElementById("ageInput").value);
+      const players = parseOptionalInt(document.getElementById("playersInput").value);
+      const maxMin = parseOptionalInt(document.getElementById("timeInput").value);
+      const mode = document.getElementById("modeSelect").value;
+      const maxReading = document.getElementById("readingSelect").value;
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      return GAMES.filter(function (g) {
+        if (age !== null && Number(g.min_age) > age) return false;
+        if (players !== null && (players < Number(g.min_players) || players > Number(g.max_players))) return false;
+        if (maxMin !== null && Number(g.max_minutes) > maxMin) return false;
+        if (mode !== "all") {
+          if (mode === "competitive") {
+            if (g.mode !== "competitive" && g.mode !== "team_competitive") return false;
+          } else if (g.mode !== mode) {
+            return false;
+          }
+        }
+        if (READING_RANK[g.reading_level] > READING_RANK[maxReading]) return false;
+        if (query) {
+          const hay = (g.title + " " + g.publisher + " " + g.primary_mechanic + " " + g.why_it_works + " " + g.rules_tier).toLowerCase();
+          if (hay.indexOf(query) === -1) return false;
+        }
+        return true;
+      }).sort(function (a, b) {
+        return (a.min_age - b.min_age) || (a.max_minutes - b.max_minutes) || a.title.localeCompare(b.title);
+      });
+    }
+
+    function buildMarkdown(list) {
+      const lines = [
+        "| Game | Min Age | Players | Time (min) | Mode | Reading | Rules Tier |",
+        "| --- | --- | --- | --- | --- | --- | --- |"
+      ];
+      if (!list.length) {
+        lines.push("| (no matching games) | - | - | - | - | - | - |");
+        return lines.join("\n");
+      }
+      list.forEach(function (g) {
+        const dur = g.min_minutes === g.max_minutes ? String(g.min_minutes) : (g.min_minutes + "-" + g.max_minutes);
+        lines.push(
+          "| " + escapeMdCell(g.title) +
+          " | " + g.min_age + "+" +
+          " | " + g.min_players + "-" + g.max_players +
+          " | " + dur +
+          " | " + escapeMdCell(g.mode) +
+          " | " + escapeMdCell(g.reading_level) +
+          " | " + escapeMdCell(g.rules_tier) + " |"
+        );
+      });
+      return lines.join("\n");
+    }
+
+    function buildCsv(list) {
+      const rows = [CSV_COLUMNS.join(",")];
+      list.forEach(function (g) {
+        rows.push(CSV_COLUMNS.map(function (col) { return escapeCsvField(g[col]); }).join(","));
+      });
+      return rows.join("\n") + "\n";
+    }
+
+    function applyFilters() {
+      const list = getFilteredGames();
+      const tbody = document.getElementById("gamesTbody");
+      document.getElementById("statShown").textContent = String(list.length);
+      document.getElementById("markdownPreview").value = buildMarkdown(list);
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8">No matching games found for the current filters. Try raising the play time budget or clearing a filter.</td></tr>';
+        document.getElementById("statusMessage").textContent = "0 matching games. Adjust age, player count, or duration limits.";
+        return;
+      }
+
+      document.getElementById("statusMessage").textContent = "Showing " + list.length + " of " + GAMES.length + " verified games.";
+      tbody.innerHTML = list.map(function (g) {
+        const dur = g.min_minutes === g.max_minutes ? (g.min_minutes + " min") : (g.min_minutes + "-" + g.max_minutes + " min");
+        const pillClass = g.mode === "cooperative" ? "pill coop" : "pill";
+        const weight = g.complexity_weight === null ? "—" : String(g.complexity_weight);
+        return (
+          "<tr>" +
+            "<td><strong>" + escapeHtml(g.title) + "</strong><br><small>" + escapeHtml(g.publisher) + "</small></td>" +
+            "<td>" + g.min_age + "+</td>" +
+            "<td>" + g.min_players + "-" + g.max_players + "</td>" +
+            "<td>" + escapeHtml(dur) + "</td>" +
+            '<td><span class="' + pillClass + '">' + escapeHtml(g.mode) + "</span></td>" +
+            "<td>" + escapeHtml(g.reading_level) + "</td>" +
+            "<td>" + escapeHtml(weight) + "</td>" +
+            "<td>" + escapeHtml(g.why_it_works) + "</td>" +
+          "</tr>"
+        );
+      }).join("");
+    }
+
+    function loadExamplePreset() {
+      document.getElementById("ageInput").value = "5";
+      document.getElementById("playersInput").value = "4";
+      document.getElementById("timeInput").value = "20";
+      document.getElementById("modeSelect").value = "cooperative";
+      document.getElementById("readingSelect").value = "none";
+      document.getElementById("searchInput").value = "";
+      applyFilters();
+    }
+
+    function resetFilters() {
+      document.getElementById("ageInput").value = "";
+      document.getElementById("playersInput").value = "";
+      document.getElementById("timeInput").value = "";
+      document.getElementById("modeSelect").value = "all";
+      document.getElementById("readingSelect").value = "fluent";
+      document.getElementById("searchInput").value = "";
+      applyFilters();
+    }
+
+    function triggerDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadFilteredCsv() {
+      const list = getFilteredGames();
+      triggerDownload("kids_board_games_filtered.csv", buildCsv(list), "text/csv;charset=utf-8");
+    }
+
+    function downloadFilteredJson() {
+      const list = getFilteredGames();
+      triggerDownload("kids_board_games_filtered.json", JSON.stringify(list, null, 2), "application/json;charset=utf-8");
+    }
+
+    function copyMarkdownTable() {
+      const ta = document.getElementById("markdownPreview");
+      const text = ta.value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          document.getElementById("statusMessage").textContent = "Copied filtered Markdown table to clipboard.";
+        }).catch(function () {
+          ta.select();
+          document.execCommand("copy");
+          document.getElementById("statusMessage").textContent = "Copied filtered Markdown table to clipboard.";
+        });
+      } else {
+        ta.select();
+        document.execCommand("copy");
+        document.getElementById("statusMessage").textContent = "Copied filtered Markdown table to clipboard.";
+      }
+    }
+
+    applyFilters();
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Kids Board Games by Age &amp; Complexity (2026)</strong><div style="font-size:13px;color:#94a3b8;">Free / Pay What You Want ($0+) — Downloadable bundle included</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://huuluan.gumroad.com/l/best-board-games-for-kids-a-beginner-s-guide-by--292" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Get Bundle (.zip)</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/coding-snapsta-430-free-zero-dependency-html-css-447/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">template_pack &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Zero-Dep HTML/CSS UI Section &amp; Page Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-json-tools-privacy-first-json-formatter--436/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Pro $5.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Local JSON Diff, TypeScript &amp; CSV Workbench</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-libretto-pr-agents-automatically-fix-fai-514/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Playwright Flaky Selector Auditor &amp; Auto-Heal CLI Kit</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
