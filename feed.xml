@@ -5,6 +5,12 @@
     <link>https://nuan2779.github.io/auto-tools/</link>
     <description>Automated web utilities, script kits, design assets, and guides.</description>
     <item>
+      <title>React SVG Sprite Icon Pack &amp; Compiler</title>
+      <link>https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/</link>
+      <guid>https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/</guid>
+      <description>48 crisp UI icons, accessible React &lt;Icon /&gt; component, and zero-dependency SVG sprite compiler CLI.</description>
+    </item>
+    <item>
       <title>Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</title>
       <link>https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/</link>
       <guid>https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/</guid>
