@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCB SVG &amp; Excellon to G-Code Previewer — Free Browser CAM Tool</title>
+  <meta name="description" content="Convert PCB SVG traces and Excellon .drl drill files into safe GRBL G-code 100% client-side with interactive canvas preview, Y-axis flip, and multi-pass Z stepdown." />
+  <meta property="og:title" content="PCB SVG &amp; Excellon to G-Code Previewer" />
+  <meta property="og:description" content="Zero-install client-side PCB SVG &amp; Excellon .drl toolpath visualizer and GRBL .nc generator with free offline Python CLI." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0b111e;
+      --panel: #121a2d;
+      --panel-2: #18223a;
+      --border: #2a395c;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --green: #34d399;
+      --red: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top left, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 18px 56px; }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 2.8vw, 2.25rem); }
+    .sub { margin: 0 0 14px; color: var(--muted); max-width: 78ch; }
+    .notice {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      margin-bottom: 20px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 960px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    h2 { margin: 0 0 10px; font-size: 1.1rem; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+    input[type="number"], select {
+      background: #080d18;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 13px;
+      font-family: var(--mono);
+    }
+    textarea {
+      width: 100%;
+      min-height: 145px;
+      background: #080d18;
+      color: #dbeafe;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      resize: vertical;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    button.btn {
+      background: var(--cyan);
+      color: #06131f;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.btn-ghost {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .metric {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .metric span { display: block; font-size: 11.5px; color: var(--muted); }
+    .metric strong { font-size: 1.05rem; font-family: var(--mono); color: var(--cyan); }
+    canvas {
+      width: 100%;
+      height: 320px;
+      background: #060a14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    pre.gcode {
+      background: #060a14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      max-height: 320px;
+      overflow: auto;
+      margin: 0;
+    }
+    .status { font-size: 13px; min-height: 20px; margin: 6px 0; }
+    .ok { color: var(--green); }
+    .err { color: var(--red); }
+    .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 5px; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Open Tool &amp; Starter Kit ($0+)</span> <a href="https://nuan2779.github.io/auto-tools/blog/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://huuluan.gumroad.com/l/show-hn-circuitmill-web-based-tool-for-pcb-milli-1" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Free Bundle (.zip)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="wrap">
+    <span class="badge">Free Client-Side PCB CAM Utility ($0.00 + Offline CLI)</span>
+    <h1>PCB SVG &amp; Excellon to G-Code Previewer</h1>
+    <p class="sub">
+      Inspect SVG trace geometry, flip SVG +Y-down into CNC +Y-up coordinates, decode Excellon <code>.drl</code> drill hits and <code>G85</code> slots, and export GRBL-ready <code>.nc</code> G-code 100% locally in your browser.
+    </p>
+
+    <div class="notice">
+      <strong>Centerline Milling Notice:</strong> Traces are emitted along exact SVG path centerlines (no Voronoi copper isolation offset). Always verify trace clearance against your tool diameter before cutting FR4 copper.
+    </div>
+
+    <section class="card" style="margin-bottom:18px" aria-labelledby="params-heading">
+      <h2 id="params-heading">Machine &amp; Milling Parameters</h2>
+      <div class="controls">
+        <label class="field">Machine Preset
+          <select id="presetSelect" onchange="applyPreset()">
+            <option value="3018-pro-grbl">SainSmart 3018 Pro (GRBL)</option>
+            <option value="shapeoko-4">Carbide3D Shapeoko 4</option>
+            <option value="nomad-3">Carbide3D Nomad 3 PCB</option>
+            <option value="fr4-cutout">FR4 Edge Cutout (1.6mm)</option>
+          </select>
+        </label>
+        <label class="field">Tool Dia (mm)
+          <input id="toolDia" type="number" step="0.05" min="0.1" value="0.8" />
+        </label>
+        <label class="field">Cut Depth (mm)
+          <input id="cutDepth" type="number" step="0.05" min="0" value="0.15" />
+        </label>
+        <label class="field">Stepdown (mm)
+          <input id="stepdown" type="number" step="0.05" min="0.05" value="0.15" />
+        </label>
+        <label class="field">XY Feed (mm/min)
+          <input id="feedXy" type="number" step="10" min="10" value="150" />
+        </label>
+        <label class="field">Plunge Feed (mm/min)
+          <input id="feedPlunge" type="number" step="5" min="5" value="50" />
+        </label>
+        <label class="field">Safe Z (mm)
+          <input id="safeZ" type="number" step="0.5" min="0.5" value="3.0" />
+        </label>
+        <label class="field">Drill Depth (mm)
+          <input id="drillDepth" type="number" step="0.1" min="0.1" value="1.8" />
+        </label>
+      </div>
+
+      <div class="grid grid-2">
+        <div>
+          <label class="field" style="margin-bottom:6px">SVG Traces / Outline Input</label>
+          <textarea id="svgInput" aria-label="SVG Traces Input">&lt;svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="35mm" viewBox="0 0 50 35" fill="none" stroke="#0f172a" stroke-width="0.4"&gt;
+  &lt;rect x="2" y="2" width="46" height="31" rx="1.5" /&gt;
+  &lt;g transform="translate(8, 10)"&gt;
+    &lt;path d="M 0 0 L 12 0 L 16 4 L 28 4" /&gt;
+    &lt;path d="M 0 10 L 10 10 L 14 14 L 28 14" /&gt;
+    &lt;circle cx="0" cy="0" r="1.4" /&gt;
+    &lt;circle cx="28" cy="4" r="1.4" /&gt;
+    &lt;circle cx="0" cy="10" r="1.4" /&gt;
+    &lt;circle cx="28" cy="14" r="1.4" /&gt;
+  &lt;/g&gt;
+&lt;/svg&gt;</textarea>
+        </div>
+        <div>
+          <label class="field" style="margin-bottom:6px">Excellon Drill File (.drl) — Optional</label>
+          <textarea id="drlInput" aria-label="Excellon Drill File Input">M48
+METRIC,TZ
+T01C0.800
+T02C1.200
+%
+T01
+X008000Y025000
+X036000Y021000
+X008000Y015000
+X036000Y011000
+T02
+X005000Y005000G85X009000Y005000
+M30</textarea>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn" onclick="runPreview()">Generate &amp; Preview</button>
+        <button type="button" class="btn btn-ghost" onclick="loadExample()">Load Example</button>
+        <button type="button" class="btn btn-ghost" onclick="copyGcode(this)">Copy G-Code</button>
+        <button type="button" class="btn btn-ghost" onclick="downloadNc()">Download .nc</button>
+      </div>
+      <div id="statusMsg" class="status ok">Sample board pre-loaded. Click Generate &amp; Preview after any edit.</div>
+    </section>
+
+    <div class="metrics">
+      <div class="metric"><span>Board Bounds</span><strong id="mBounds">46 x 31 mm</strong></div>
+      <div class="metric"><span>SVG Paths</span><strong id="mTraces">7</strong></div>
+      <div class="metric"><span>Drill / Slot Ops</span><strong id="mDrills">5</strong></div>
+      <div class="metric"><span>Cut Distance</span><strong id="mCutDist">260.4 mm</strong></div>
+      <div class="metric"><span>Est. Cycle Time</span><strong id="mEstTime">227.7 s</strong></div>
+    </div>
+
+    <div class="grid grid-2">
+      <section class="card" aria-labelledby="canvas-heading">
+        <h2 id="canvas-heading">Toolpath Preview (CNC +Y Up)</h2>
+        <canvas id="toolpathCanvas" width="560" height="320"></canvas>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--cyan)"></span>Mill Trace</span>
+          <span><span class="dot" style="background:var(--amber)"></span>Excellon Drill / G85 Slot</span>
+          <span><span class="dot" style="background:#64748b"></span>Rapid G0 Jump</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="gcode-heading">
+        <h2 id="gcode-heading">Generated GRBL G-Code (.nc)</h2>
+        <pre class="gcode" id="gcodeOutput">(Generated by PCB SVG &amp; Excellon Previewer — Centerline Milling)
+G21 ; Millimeters
+G90 ; Absolute positioning
+G17 ; XY plane
+G0 Z3.000
+M3 S10000
+(Trace #1)
+G0 X2.000 Y33.000
+G1 Z-0.150 F50.0
+G1 X48.000 Y33.000 F150.0
+...</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      '3018-pro-grbl': { toolDia: 0.8, cutDepth: 0.15, stepdown: 0.15, feedXy: 150, feedPlunge: 50, safeZ: 3.0, drillDepth: 1.8, drillPeck: 0.6, rpm: 10000 },
+      'shapeoko-4': { toolDia: 0.8, cutDepth: 0.2, stepdown: 0.2, feedXy: 320, feedPlunge: 90, safeZ: 5.0, drillDepth: 1.8, drillPeck: 0.9, rpm: 16000 },
+      'nomad-3': { toolDia: 0.5, cutDepth: 0.12, stepdown: 0.12, feedXy: 240, feedPlunge: 75, safeZ: 4.0, drillDepth: 1.7, drillPeck: 0.5, rpm: 18000 },
+      'fr4-cutout': { toolDia: 1.2, cutDepth: 1.65, stepdown: 0.55, feedXy: 180, feedPlunge: 45, safeZ: 3.5, drillDepth: 1.8, drillPeck: 0.6, rpm: 10000 }
+    };
+
+    function applyPreset() {
+      const key = document.getElementById('presetSelect').value;
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById('toolDia').value = p.toolDia;
+      document.getElementById('cutDepth').value = p.cutDepth;
+      document.getElementById('stepdown').value = p.stepdown;
+      document.getElementById('feedXy').value = p.feedXy;
+      document.getElementById('feedPlunge').value = p.feedPlunge;
+      document.getElementById('safeZ').value = p.safeZ;
+      document.getElementById('drillDepth').value = p.drillDepth;
+      runPreview();
+    }
+
+    function matMul(a, b) {
+      return [
+        a[0]*b[0] + a[2]*b[1], a[1]*b[0] + a[3]*b[1],
+        a[0]*b[2] + a[2]*b[3], a[1]*b[2] + a[3]*b[3],
+        a[0]*b[4] + a[2]*b[5] + a[4], a[1]*b[4] + a[3]*b[5] + a[5]
+      ];
+    }
+
+    function applyMat(m, x, y) {
+      return [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]];
+    }
+
+    function parseTransform(raw) {
+      let m = [1, 0, 0, 1, 0, 0];
+      if (!raw) return m;
+      const re = /([a-zA-Z]+)\s*\(([^)]*)\)/g;
+      let match;
+      while ((match = re.exec(raw)) !== null) {
+        const fn = match[1].toLowerCase();
+        const nums = match[2].trim().split(/[\s,]+/).filter(Boolean).map(Number);
+        let t = [1, 0, 0, 1, 0, 0];
+        if (fn === 'translate' && nums.length >= 1) {
+          t = [1, 0, 0, 1, nums[0], nums[1] || 0];
+        } else if (fn === 'scale' && nums.length >= 1) {
+          t = [nums[0], 0, 0, nums.length > 1 ? nums[1] : nums[0], 0, 0];
+        } else if (fn === 'rotate' && nums.length >= 1) {
+          const rad = nums[0] * Math.PI / 180;
+          const c = Math.cos(rad), s = Math.sin(rad);
+          if (nums.length >= 3) {
+            const cx = nums[1], cy = nums[2];
+            t = matMul([1,0,0,1,cx,cy], matMul([c,s,-s,c,0,0], [1,0,0,1,-cx,-cy]));
+          } else {
+            t = [c, s, -s, c, 0, 0];
+          }
+        } else if (fn === 'matrix' && nums.length === 6) {
+          t = nums;
+        }
+        m = matMul(m, t);
+      }
+      return m;
+    }
+
+    function parseLengthMm(raw) {
+      if (!raw) return null;
+      const m = String(raw).trim().match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(mm|cm|in|pt|pc|px)?$/i);
+      if (!m) return null;
+      const val = parseFloat(m[1]);
+      if (!(val > 0)) return null;
+      const u = (m[2] || 'px').toLowerCase();
+      const f = { mm: 1, cm: 10, in: 25.4, pt: 25.4/72, pc: 25.4/6, px: 25.4/96 };
+      return val * f[u];
+    }
+
+    function tokenizePath(d) {
+      const tokens = [];
+      let i = 0, curCmd = '', argIdx = 0;
+      while (i < d.length) {
+        const ch = d[i];
+        if (/\s|,/.test(ch)) { i++; continue; }
+        if (/[A-Za-z]/.test(ch)) {
+          tokens.push(ch);
+          curCmd = ch.toUpperCase();
+          argIdx = 0;
+          i++;
+          continue;
+        }
+        if (curCmd === 'A' && (argIdx % 7 === 3 || argIdx % 7 === 4) && (ch === '0' || ch === '1')) {
+          tokens.push(ch);
+          argIdx++;
+          i++;
+          continue;
+        }
+        const m = d.slice(i).match(/^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/);
+        if (!m) throw new Error('Unexpected character in SVG path near: ' + d.slice(i, i + 16));
+        tokens.push(m[0]);
+        argIdx++;
+        i += m[0].length;
+        if (curCmd === 'M' && argIdx === 2) { curCmd = 'L'; argIdx = 0; }
+      }
+      return tokens;
+    }
+
+    function arcToPoints(x1, y1, rx, ry, phiDeg, la, sw, x2, y2, steps = 16) {
+      if (Math.hypot(x1 - x2, y1 - y2) < 1e-9) return [];
+      if (rx === 0 || ry === 0) return [[x2, y2]];
+      rx = Math.abs(rx); ry = Math.abs(ry);
+      const phi = phiDeg * Math.PI / 180;
+      const cp = Math.cos(phi), sp = Math.sin(phi);
+      const dx2 = (x1 - x2) / 2, dy2 = (y1 - y2) / 2;
+      const x1p = cp * dx2 + sp * dy2, y1p = -sp * dx2 + cp * dy2;
+      const lam = (x1p*x1p)/(rx*rx) + (y1p*y1p)/(ry*ry);
+      if (lam > 1) { const s = Math.sqrt(lam); rx *= s; ry *= s; }
+      const rx2 = rx*rx, ry2 = ry*ry, x1p2 = x1p*x1p, y1p2 = y1p*y1p;
+      const denom = rx2*y1p2 + ry2*x1p2;
+      if (denom === 0) return [[x2, y2]];
+      const num = Math.max(0, rx2*ry2 - rx2*y1p2 - ry2*x1p2);
+      const coef = (la === sw ? -1 : 1) * Math.sqrt(num / denom);
+      const cxp = coef * (rx * y1p) / ry, cyp = coef * (-ry * x1p) / rx;
+      const cx = cp*cxp - sp*cyp + (x1 + x2)/2, cy = sp*cxp + cp*cyp + (y1 + y2)/2;
+      const vecAng = (ux, uy, vx, vy) => {
+        const mag = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+        if (!mag) return 0;
+        let a = Math.acos(Math.max(-1, Math.min(1, (ux*vx + uy*vy) / mag)));
+        if (ux*vy - uy*vx < 0) a = -a;
+        return a;
+      };
+      const t1 = vecAng(1, 0, (x1p - cxp)/rx, (y1p - cyp)/ry);
+      let dt = vecAng((x1p - cxp)/rx, (y1p - cyp)/ry, (-x1p - cxp)/rx, (-y1p - cyp)/ry);
+      if (sw === 0 && dt > 0) dt -= 2 * Math.PI;
+      if (sw === 1 && dt < 0) dt += 2 * Math.PI;
+      const pts = [];
+      for (let k = 1; k <= steps; k++) {
+        const t = t1 + dt * (k / steps);
+        pts.push([cx + cp*rx*Math.cos(t) - sp*ry*Math.sin(t), cy + sp*rx*Math.cos(t) + cp*ry*Math.sin(t)]);
+      }
+      return pts;
+    }
+
+    function parsePathD(d) {
+      const tokens = tokenizePath(d);
+      const polys = [];
+      let cur = [], x = 0, y = 0, sx = 0, sy = 0, lastC = null, lastQ = null, i = 0, cmd = '';
+      const nextF = () => {
+        if (i >= tokens.length) throw new Error('Missing numeric argument in SVG path for ' + cmd);
+        return parseFloat(tokens[i++]);
+      };
+      while (i < tokens.length) {
+        if (/^[A-Za-z]$/.test(tokens[i])) cmd = tokens[i++];
+        if (!cmd) throw new Error('SVG path must start with a command.');
+        const u = cmd.toUpperCase(), rel = cmd !== u;
+        if (u === 'Z') {
+          if (cur.length && Math.hypot(cur[cur.length - 1][0] - sx, cur[cur.length - 1][1] - sy) > 1e-6) {
+            cur.push([sx, sy]);
+          }
+          x = sx; y = sy; lastC = lastQ = null; cmd = '';
+          continue;
+        }
+        if (u === 'M') {
+          let nx = nextF(), ny = nextF();
+          if (rel) { nx += x; ny += y; }
+          if (cur.length) polys.push(cur);
+          cur = [[nx, ny]]; x = nx; y = ny; sx = nx; sy = ny;
+          cmd = rel ? 'l' : 'L'; lastC = lastQ = null;
+        } else if (u === 'L') {
+          let nx = nextF(), ny = nextF();
+          if (rel) { nx += x; ny += y; }
+          cur.push([nx, ny]); x = nx; y = ny; lastC = lastQ = null;
+        } else if (u === 'H') {
+          const nx = nextF() + (rel ? x : 0);
+          cur.push([nx, y]); x = nx; lastC = lastQ = null;
+        } else if (u === 'V') {
+          const ny = nextF() + (rel ? y : 0);
+          cur.push([x, ny]); y = ny; lastC = lastQ = null;
+        } else if (u === 'C') {
+          let [x1, y1, x2, y2, x3, y3] = [nextF(), nextF(), nextF(), nextF(), nextF(), nextF()];
+          if (rel) { x1 += x; y1 += y; x2 += x; y2 += y; x3 += x; y3 += y; }
+          for (let k = 1; k <= 12; k++) {
+            const t = k / 12, mt = 1 - t;
+            cur.push([mt**3*x + 3*mt**2*t*x1 + 3*mt*t**2*x2 + t**3*x3, mt**3*y + 3*mt**2*t*y1 + 3*mt*t**2*y2 + t**3*y3]);
+          }
+          lastC = [x2, y2]; lastQ = null; x = x3; y = y3;
+        } else if (u === 'S') {
+          const [x1, y1] = lastC ? [2*x - lastC[0], 2*y - lastC[1]] : [x, y];
+          let [x2, y2, x3, y3] = [nextF(), nextF(), nextF(), nextF()];
+          if (rel) { x2 += x; y2 += y; x3 += x; y3 += y; }
+          for (let k = 1; k <= 12; k++) {
+            const t = k / 12, mt = 1 - t;
+            cur.push([mt**3*x + 3*mt**2*t*x1 + 3*mt*t**2*x2 + t**3*x3, mt**3*y + 3*mt**2*t*y1 + 3*mt*t**2*y2 + t**3*y3]);
+          }
+          lastC = [x2, y2]; lastQ = null; x = x3; y = y3;
+        } else if (u === 'Q') {
+          let [x1, y1, x2, y2] = [nextF(), nextF(), nextF(), nextF()];
+          if (rel) { x1 += x; y1 += y; x2 += x; y2 += y; }
+          for (let k = 1; k <= 10; k++) {
+            const t = k / 10, mt = 1 - t;
+            cur.push([mt*mt*x + 2*mt*t*x1 + t*t*x2, mt*mt*y + 2*mt*t*y1 + t*t*y2]);
+          }
+          lastQ = [x1, y1]; lastC = null; x = x2; y = y2;
+        } else if (u === 'T') {
+          const [x1, y1] = lastQ ? [2*x - lastQ[0], 2*y - lastQ[1]] : [x, y];
+          let [x2, y2] = [nextF(), nextF()];
+          if (rel) { x2 += x; y2 += y; }
+          for (let k = 1; k <= 10; k++) {
+            const t = k / 10, mt = 1 - t;
+            cur.push([mt*mt*x + 2*mt*t*x1 + t*t*x2, mt*mt*y + 2*mt*t*y1 + t*t*y2]);
+          }
+          lastQ = [x1, y1]; lastC = null; x = x2; y = y2;
+        } else if (u === 'A') {
+          let [rx, ry, phi, la, sw, x2, y2] = [nextF(), nextF(), nextF(), nextF()|0, nextF()|0, nextF(), nextF()];
+          if (rel) { x2 += x; y2 += y; }
+          cur.push(...arcToPoints(x, y, rx, ry, phi, la, sw, x2, y2));
+          x = x2; y = y2; lastC = lastQ = null;
+        } else {
+          throw new Error('Unsupported SVG command: ' + cmd);
+        }
+      }
+      if (cur.length) polys.push(cur);
+      return polys.filter((p) => p.length >= 2);
+    }
+
+    function parseSvgToPolylines(svgText) {
+      if (!svgText || !svgText.trim()) return [];
+      if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(svgText)) throw new Error('DOCTYPE/ENTITY blocked in SVG.');
+      const doc = new DOMParser().parseFromString(svgText.trim(), 'image/svg+xml');
+      if (doc.querySelector('parsererror')) throw new Error('Malformed SVG XML.');
+      const root = doc.documentElement;
+      if (!root || root.localName.toLowerCase() !== 'svg') throw new Error('Root element must be <svg>.');
+
+      const vbRaw = root.getAttribute('viewBox') || root.getAttribute('viewbox');
+      const wMm = parseLengthMm(root.getAttribute('width'));
+      const hMm = parseLengthMm(root.getAttribute('height'));
+      let vbMinX = 0, vbMinY = 0, vbH = 0, sx = 1, sy = 1;
+      if (vbRaw) {
+        const vb = vbRaw.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+        if (vb.length !== 4 || vb.some((n) => !Number.isFinite(n)) || vb[2] <= 0 || vb[3] <= 0) throw new Error('Invalid viewBox.');
+        [vbMinX, vbMinY, , vbH] = vb;
+        if (wMm && hMm) { sx = wMm / vb[2]; sy = hMm / vb[3]; }
+      }
+
+      const rawLines = [];
+      function walk(el, ctm) {
+        const tag = el.localName.toLowerCase();
+        if (['defs', 'clippath', 'mask', 'title', 'desc', 'style', 'script'].includes(tag)) return;
+        if ((el.getAttribute('display') || '').trim().toLowerCase() === 'none') return;
+        const mat = matMul(ctm, parseTransform(el.getAttribute('transform')));
+        const local = [];
+        if (tag === 'path' && el.getAttribute('d')) {
+          local.push(...parsePathD(el.getAttribute('d')));
+        } else if (tag === 'line') {
+          local.push([[+el.getAttribute('x1')||0, +el.getAttribute('y1')||0], [+el.getAttribute('x2')||0, +el.getAttribute('y2')||0]]);
+        } else if (tag === 'rect') {
+          const x = +el.getAttribute('x')||0, y = +el.getAttribute('y')||0, w = +el.getAttribute('width')||0, h = +el.getAttribute('height')||0;
+          if (w > 0 && h > 0) local.push([[x, y], [x+w, y], [x+w, y+h], [x, y+h], [x, y]]);
+        } else if ((tag === 'polyline' || tag === 'polygon') && el.getAttribute('points')) {
+          const nums = el.getAttribute('points').trim().split(/[\s,]+/).filter(Boolean).map(Number);
+          const pts = [];
+          for (let k = 0; k < nums.length - 1; k += 2) pts.push([nums[k], nums[k+1]]);
+          if (tag === 'polygon' && pts.length >= 2) pts.push(pts[0]);
+          if (pts.length >= 2) local.push(pts);
+        } else if (tag === 'circle' || tag === 'ellipse') {
+          const cx = +el.getAttribute('cx')||0, cy = +el.getAttribute('cy')||0;
+          const rx = +(el.getAttribute(tag === 'circle' ? 'r' : 'rx'))||0;
+          const ry = +(el.getAttribute(tag === 'circle' ? 'r' : 'ry'))||0;
+          if (rx > 0 && ry > 0) {
+            const pts = [];
+            for (let k = 0; k <= 24; k++) {
+              const a = 2 * Math.PI * k / 24;
+              pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+            }
+            local.push(pts);
+          }
+        }
+        local.forEach((poly) => rawLines.push(poly.map(([px, py]) => applyMat(mat, px, py))));
+        Array.from(el.children).forEach((ch) => walk(ch, mat));
+      }
+      walk(root, [1, 0, 0, 1, 0, 0]);
+      if (!rawLines.length) return [];
+      const scaled = rawLines.map((poly) => poly.map(([px, py]) => [(px - vbMinX) * sx, (py - vbMinY) * sy]));
+      if (vbRaw) {
+        const boardH = vbH * sy;
+        return scaled.map((poly) => poly.map(([px, py]) => [+px.toFixed(4), +(boardH - py).toFixed(4)]));
+      }
+      const all = scaled.flat();
+      const minX = Math.min(...all.map((p) => p[0]));
+      const maxY = Math.max(...all.map((p) => p[1]));
+      return scaled.map((poly) => poly.map(([px, py]) => [+(px - minX).toFixed(4), +(maxY - py).toFixed(4)]));
+    }
+
+    function parseExcellonDrills(drlText) {
+      if (!drlText || !drlText.trim()) return [];
+      let unitScale = 1.0, zeroMode = 'TZ', intD = 3, decD = 3, activeTool = 'T01', curX = 0, curY = 0, inHeader = false;
+      const tools = {}, ops = [];
+      const decode = (raw) => {
+        if (raw.includes('.')) return parseFloat(raw) * unitScale;
+        const sign = raw.startsWith('-') ? -1 : 1;
+        let d = raw.replace(/^[+-]/, '');
+        d = zeroMode === 'LZ' ? d.padEnd(intD + decD, '0') : d.padStart(intD + decD, '0');
+        return sign * (parseInt(d, 10) / (10 ** decD)) * unitScale;
+      };
+      for (const rawLine of drlText.split(/\r?\n/)) {
+        const line = rawLine.split(';')[0].trim().toUpperCase();
+        if (!line) continue;
+        if (line === 'M48') { inHeader = true; continue; }
+        if (line === '%' || line === 'M95') { inHeader = false; continue; }
+        if (line.startsWith('METRIC') || line === 'M71') {
+          unitScale = 1.0; intD = 3; decD = 3;
+          if (line.includes('LZ')) zeroMode = 'LZ'; else if (line.includes('TZ')) zeroMode = 'TZ';
+          continue;
+        }
+        if (line.startsWith('INCH') || line === 'M72') {
+          unitScale = 25.4; intD = 2; decD = 4;
+          if (line.includes('LZ')) zeroMode = 'LZ'; else if (line.includes('TZ')) zeroMode = 'TZ';
+          continue;
+        }
+        if (line === 'M30' || line === 'M00') break;
+        const td = line.match(/^(T0*\d+)C([0-9.]+)/);
+        if (td) { tools['T' + String(parseInt(td[1].slice(1), 10)).padStart(2, '0')] = parseFloat(td[2]) * unitScale; continue; }
+        if (inHeader) continue;
+        const ts = line.match(/^(T0*\d+)$/);
+        if (ts) { activeTool = 'T' + String(parseInt(ts[1].slice(1), 10)).padStart(2, '0'); continue; }
+        if (line.includes('G85')) {
+          const [left, right] = line.split('G85');
+          const mx1 = left.match(/X([+-]?[0-9.]+)/), my1 = left.match(/Y([+-]?[0-9.]+)/);
+          const mx2 = right.match(/X([+-]?[0-9.]+)/), my2 = right.match(/Y([+-]?[0-9.]+)/);
+          const x1 = mx1 ? decode(mx1[1]) : curX, y1 = my1 ? decode(my1[1]) : curY;
+          const x2 = mx2 ? decode(mx2[1]) : x1, y2 = my2 ? decode(my2[1]) : y1;
+          ops.push({ kind: 'slot', tool: activeTool, dia: tools[activeTool] || 0.8, x1: +x1.toFixed(4), y1: +y1.toFixed(4), x2: +x2.toFixed(4), y2: +y2.toFixed(4) });
+          curX = x2; curY = y2;
+          continue;
+        }
+        const mx = line.match(/X([+-]?[0-9.]+)/), my = line.match(/Y([+-]?[0-9.]+)/);
+        if (mx || my) {
+          if (mx) curX = decode(mx[1]);
+          if (my) curY = decode(my[1]);
+          ops.push({ kind: 'hole', tool: activeTool, dia: tools[activeTool] || 0.8, x1: +curX.toFixed(4), y1: +curY.toFixed(4) });
+        }
+      }
+      return ops;
+    }
+
+    function zPasses(totalDepth, stepdown) {
+      if (totalDepth === 0) return [0];
+      const out = [];
+      let cur = stepdown;
+      while (cur < totalDepth - 1e-6) {
+        out.push(-(+cur.toFixed(4)));
+        cur += stepdown;
+      }
+      out.push(-(+totalDepth.toFixed(4)));
+      return out;
+    }
+
+    function buildGcodeJob(svgText, drlText, cfg) {
+      if (!Number.isFinite(cfg.toolDia) || cfg.toolDia <= 0) throw new Error('Tool diameter must be > 0.');
+      if (!Number.isFinite(cfg.cutDepth) || cfg.cutDepth < 0) throw new Error('Cut depth must be >= 0.');
+      if (!Number.isFinite(cfg.stepdown) || cfg.stepdown <= 0) throw new Error('Stepdown must be > 0.');
+      if (!Number.isFinite(cfg.feedXy) || cfg.feedXy <= 0 || !Number.isFinite(cfg.feedPlunge) || cfg.feedPlunge <= 0) throw new Error('Feedrates must be > 0.');
+      if (!Number.isFinite(cfg.safeZ) || cfg.safeZ <= 0) throw new Error('Safe Z must be > 0.');
+      if (!Number.isFinite(cfg.drillDepth) || cfg.drillDepth <= 0) throw new Error('Drill depth must be > 0.');
+
+      const polys = parseSvgToPolylines(svgText);
+      const drills = parseExcellonDrills(drlText);
+      if (!polys.length && !drills.length) throw new Error('Provide at least one SVG path or Excellon drill coordinate.');
+
+      const lines = [
+        '(Generated by PCB SVG & Excellon Previewer — Centerline Milling)',
+        'G21 ; Millimeters',
+        'G90 ; Absolute positioning',
+        'G17 ; XY plane',
+        'G0 Z' + cfg.safeZ.toFixed(3),
+        'M3 S' + (cfg.rpm || 10000)
+      ];
+      let rapidDist = 0, cutDist = 0, plungeDist = 0, cx = 0, cy = 0, cz = cfg.safeZ;
+      const rapids = [];
+      const rapidTo = (nx, ny, nz) => {
+        if (Math.hypot(nx - cx, ny - cy) > 1e-4) rapids.push([[cx, cy], [nx, ny]]);
+        rapidDist += Math.hypot(nx - cx, ny - cy, nz - cz);
+        cx = nx; cy = ny; cz = nz;
+      };
+
+      const levels = zPasses(cfg.cutDepth, cfg.stepdown);
+      polys.forEach((poly, idx) => {
+        lines.push('(Trace #' + (idx + 1) + ')');
+        levels.forEach((zt) => {
+          const [x0, y0] = poly[0];
+          if (cz < cfg.safeZ - 1e-4) {
+            lines.push('G0 Z' + cfg.safeZ.toFixed(3));
+            rapidTo(cx, cy, cfg.safeZ);
+          }
+          lines.push('G0 X' + x0.toFixed(3) + ' Y' + y0.toFixed(3));
+          rapidTo(x0, y0, cz);
+          lines.push('G1 Z' + zt.toFixed(3) + ' F' + cfg.feedPlunge.toFixed(1));
+          plungeDist += Math.abs(cz - zt); cz = zt;
+          for (let k = 1; k < poly.length; k++) {
+            const [px, py] = poly[k];
+            lines.push('G1 X' + px.toFixed(3) + ' Y' + py.toFixed(3) + ' F' + cfg.feedXy.toFixed(1));
+            cutDist += Math.hypot(px - cx, py - cy);
+            cx = px; cy = py;
+          }
+          lines.push('G0 Z' + cfg.safeZ.toFixed(3));
+          rapidTo(cx, cy, cfg.safeZ);
+        });
+      });
+
+      if (drills.length) {
+        lines.push('(Excellon Drills)');
+        const peckStep = Number.isFinite(cfg.drillPeck) && cfg.drillPeck > 0 ? cfg.drillPeck : 0.6;
+        const pecks = zPasses(cfg.drillDepth, peckStep);
+        drills.forEach((op) => {
+          if (cz < cfg.safeZ - 1e-4) {
+            lines.push('G0 Z' + cfg.safeZ.toFixed(3));
+            rapidTo(cx, cy, cfg.safeZ);
+          }
+          lines.push('G0 X' + op.x1.toFixed(3) + ' Y' + op.y1.toFixed(3));
+          rapidTo(op.x1, op.y1, cz);
+          if (op.kind === 'slot') {
+            pecks.forEach((zt, pi) => {
+              lines.push('G1 Z' + zt.toFixed(3) + ' F' + cfg.feedPlunge.toFixed(1));
+              plungeDist += Math.abs(cz - zt); cz = zt;
+              lines.push('G1 X' + op.x2.toFixed(3) + ' Y' + op.y2.toFixed(3) + ' F' + cfg.feedXy.toFixed(1));
+              cutDist += Math.hypot(op.x2 - cx, op.y2 - cy);
+              cx = op.x2; cy = op.y2;
+              lines.push('G0 Z' + cfg.safeZ.toFixed(3));
+              rapidTo(cx, cy, cfg.safeZ);
+              if (pi < pecks.length - 1) {
+                lines.push('G0 X' + op.x1.toFixed(3) + ' Y' + op.y1.toFixed(3));
+                rapidTo(op.x1, op.y1, cz);
+              }
+            });
+          } else {
+            pecks.forEach((zt) => {
+              lines.push('G1 Z' + zt.toFixed(3) + ' F' + cfg.feedPlunge.toFixed(1));
+              plungeDist += Math.abs(cz - zt); cz = zt;
+              lines.push('G0 Z' + cfg.safeZ.toFixed(3));
+              rapidTo(cx, cy, cfg.safeZ);
+            });
+          }
+        });
+      }
+
+      lines.push('M5', 'G0 X0.000 Y0.000', 'M2');
+      const estSeconds = (rapidDist / 1200) * 60 + (plungeDist / cfg.feedPlunge) * 60 + (cutDist / cfg.feedXy) * 60;
+      const xs = polys.flat().map((p) => p[0]);
+      const ys = polys.flat().map((p) => p[1]);
+      drills.forEach((d) => {
+        xs.push(d.x1); ys.push(d.y1);
+        if (d.kind === 'slot') { xs.push(d.x2); ys.push(d.y2); }
+      });
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+
+      return {
+        gcode: lines.join('\n') + '\n',
+        polys,
+        drills,
+        rapids,
+        bounds: { minX, maxX, minY, maxY, width: +(maxX - minX).toFixed(2), height: +(maxY - minY).toFixed(2) },
+        cutDist: +cutDist.toFixed(1),
+        estSeconds: +estSeconds.toFixed(1)
+      };
+    }
+
+    function drawToolpath(job) {
+      const canvas = document.getElementById('toolpathCanvas');
+      if (!canvas || !canvas.getContext) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = 28;
+      const bw = Math.max(1, job.bounds.width);
+      const bh = Math.max(1, job.bounds.height);
+      const scale = Math.min((w - 2 * pad) / bw, (h - 2 * pad) / bh);
+      const ox = pad + ((w - 2 * pad) - bw * scale) / 2 - job.bounds.minX * scale;
+      const oy = h - pad - ((h - 2 * pad) - bh * scale) / 2 + job.bounds.minY * scale;
+      const tx = (x) => ox + x * scale;
+      const ty = (y) => oy - y * scale;
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      job.rapids.forEach(([a, b]) => {
+        ctx.beginPath(); ctx.moveTo(tx(a[0]), ty(a[1])); ctx.lineTo(tx(b[0]), ty(b[1])); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2;
+      job.polys.forEach((poly) => {
+        ctx.beginPath();
+        poly.forEach(([px, py], idx) => {
+          if (idx === 0) ctx.moveTo(tx(px), ty(py)); else ctx.lineTo(tx(px), ty(py));
+        });
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      job.drills.forEach((d) => {
+        if (d.kind === 'slot') {
+          ctx.beginPath(); ctx.moveTo(tx(d.x1), ty(d.y1)); ctx.lineTo(tx(d.x2), ty(d.y2)); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(tx(d.x1), ty(d.y1), Math.max(3, (d.dia || 0.8) * scale * 0.45), 0, Math.PI * 2); ctx.fill();
+        }
+      });
+    }
+
+    function runPreview() {
+      const statusEl = document.getElementById('statusMsg');
+      try {
+        const activePreset = PRESETS[document.getElementById('presetSelect').value] || {};
+        const cfg = {
+          toolDia: parseFloat(document.getElementById('toolDia').value),
+          cutDepth: parseFloat(document.getElementById('cutDepth').value),
+          stepdown: parseFloat(document.getElementById('stepdown').value),
+          feedXy: parseFloat(document.getElementById('feedXy').value),
+          feedPlunge: parseFloat(document.getElementById('feedPlunge').value),
+          safeZ: parseFloat(document.getElementById('safeZ').value),
+          drillDepth: parseFloat(document.getElementById('drillDepth').value),
+          drillPeck: activePreset.drillPeck || 0.6,
+          rpm: activePreset.rpm || 10000
+        };
+        const job = buildGcodeJob(
+          document.getElementById('svgInput').value,
+          document.getElementById('drlInput').value,
+          cfg
+        );
+        document.getElementById('gcodeOutput').textContent = job.gcode;
+        document.getElementById('mBounds').textContent = job.bounds.width + ' x ' + job.bounds.height + ' mm';
+        document.getElementById('mTraces').textContent = String(job.polys.length);
+        document.getElementById('mDrills').textContent = String(job.drills.length);
+        document.getElementById('mCutDist').textContent = job.cutDist + ' mm';
+        document.getElementById('mEstTime').textContent = job.estSeconds + ' s';
+        drawToolpath(job);
+        statusEl.className = 'status ok';
+        statusEl.textContent = 'Ready: ' + job.polys.length + ' traces and ' + job.drills.length + ' drill ops compiled safely.';
+      } catch (err) {
+        statusEl.className = 'status err';
+        statusEl.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function loadExample() {
+      document.getElementById('svgInput').value =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="35mm" viewBox="0 0 50 35" fill="none" stroke="#0f172a" stroke-width="0.4">\n' +
+        '  <rect x="2" y="2" width="46" height="31" rx="1.5" />\n' +
+        '  <g transform="translate(8, 10)">\n' +
+        '    <path d="M 0 0 L 12 0 L 16 4 L 28 4" />\n' +
+        '    <path d="M 0 10 L 10 10 L 14 14 L 28 14" />\n' +
+        '    <circle cx="0" cy="0" r="1.4" />\n' +
+        '    <circle cx="28" cy="4" r="1.4" />\n' +
+        '    <circle cx="0" cy="10" r="1.4" />\n' +
+        '    <circle cx="28" cy="14" r="1.4" />\n' +
+        '  </g>\n' +
+        '</svg>';
+      document.getElementById('drlInput').value =
+        'M48\nMETRIC,TZ\nT01C0.800\nT02C1.200\n%\nT01\nX008000Y025000\nX036000Y021000\nX008000Y015000\nX036000Y011000\nT02\nX005000Y005000G85X009000Y005000\nM30';
+      runPreview();
+    }
+
+    function fallbackCopyText(text, btn, orig) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); btn.textContent = 'Copied'; } catch (_) { btn.textContent = 'Copy Failed'; }
+      document.body.removeChild(ta);
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    }
+
+    function copyGcode(btn) {
+      const text = document.getElementById('gcodeOutput').textContent;
+      const orig = btn.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+        }).catch(() => fallbackCopyText(text, btn, orig));
+      } else {
+        fallbackCopyText(text, btn, orig);
+      }
+    }
+
+    function downloadNc() {
+      const content = document.getElementById('gcodeOutput').textContent;
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pcb-milling-job.nc';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('DOMContentLoaded', runPreview);
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>PCB SVG &amp; Excellon to G-Code Previewer</strong><div style="font-size:13px;color:#94a3b8;">Free / Pay What You Want ($0+) — Downloadable bundle included</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://huuluan.gumroad.com/l/show-hn-circuitmill-web-based-tool-for-pcb-milli-1" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Get Bundle (.zip)</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">React SVG Sprite Icon Pack &amp; Compiler</div></a><a href="https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/best-board-games-for-kids-a-beginner-s-guide-by--292/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Kids Board Games by Age &amp; Complexity (2026)</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>

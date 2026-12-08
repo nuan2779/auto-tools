@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Client-side PCB SVG and Excellon drill previewer with safe GRBL .nc export and free offline CLI." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/" />
+  <meta property="og:title" content="PCB SVG &amp; Excellon to G-Code Previewer" />
+  <meta property="og:description" content="Client-side PCB SVG and Excellon drill previewer with safe GRBL .nc export and free offline CLI." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/" />
+  <title>PCB SVG &amp; Excellon to G-Code Previewer — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "PCB SVG \u0026 Excellon to G-Code Previewer", "description": "Client-side PCB SVG and Excellon drill previewer with safe GRBL .nc export and free offline CLI.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Open Tool &amp; Starter Kit ($0+)</span> <a href="https://nuan2779.github.io/auto-tools/products/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://huuluan.gumroad.com/l/show-hn-circuitmill-web-based-tool-for-pcb-milli-1" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Free Bundle (.zip)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>PCB SVG &amp; Excellon to G-Code Previewer</h1>
+    <p class="lead">Client-side PCB SVG and Excellon drill previewer with safe GRBL .nc export and free offline CLI.</p>
+    <p>Hobby CNC routers such as the 3018 Pro and Shapeoko make quick single-sided prototype boards effortless once you have valid <code>.nc</code> G-code. Yet converting an exported SVG outline or trace drawing alongside an Excellon <code>.drl</code> drill file often breaks on coordinate inversion, malformed path arcs, or missing Z retracts that snap delicate endmills on the first rapid move.</p>
+    <h2>Why this problem wastes time</h2>
+    <p>Writing a quick regex script to turn SVG <code>&lt;path d=&quot;...&quot;&gt;</code> strings into <code>G1 X... Y...</code> lines fails in production on four silent traps:</p>
+    <ol><li><strong>Inverted Y-axis orientation</strong>: SVG defines <code>+Y</code> pointing downward from the top-left corner, whereas GRBL and LinuxCNC define <code>+Y</code> pointing upward from the bottom-left origin. Emitting raw SVG Y coordinates mirrors your entire board upside down.</li><li><strong>Broken rapid retracts</strong>: Moving between disconnected <code>&lt;path&gt;</code> subpaths or <code>M</code> jumps without first commanding <code>G0 Z{safe_z}</code> drags the spinning V-bit across finished copper.</li><li><strong>Glued SVG arc flags</strong>: Valid compact SVG paths like <code>a5 5 0 0110 0</code> omit whitespace between <code>large-arc-flag</code> (<code>0</code>), <code>sweep-flag</code> (<code>1</code>), and the destination <code>x</code> (<code>10</code>). A naive float tokenizer parses <code>0110</code> as <code>110</code> and explodes toolpath coordinates.</li><li><strong>Excellon zero-suppression ambiguity</strong>: An integer drill coordinate such as <code>X008000Y025000</code> means <code>8.000 mm, 25.000 mm</code> under <code>METRIC,TZ</code> (trailing zeros kept, 3:3 format), whereas <code>INCH,TZ</code> uses 2:4 format scaled by <code>25.4</code>.</li></ol>
+    <h2>Step-by-step workflow</h2>
+    <p>A safe centerline conversion pipeline follows five deterministic stages:</p>
+    <ol><li><strong>Parse SVG paths and nested <code>&lt;g transform&gt;</code> matrices</strong> into millimeters (<code>mm</code>, <code>cm</code>, <code>in</code>, or <code>96 DPI px</code>).</li><li><strong>Invert the Y-axis</strong> using <code>y_cnc = max_y - y_svg</code> and shift <code>x_cnc = x_svg - min_x</code> so the board sits cleanly in the first quadrant (<code>X &gt;= 0, Y &gt;= 0</code>).</li><li><strong>Decode Excellon headers</strong> (<code>M71</code>/<code>METRIC</code> vs <code>M72</code>/<code>INCH</code>, <code>TZ</code>/<code>LZ</code>, and <code>G85</code> slotted holes).</li><li><strong>Clamp multi-pass Z stepdowns</strong> cleanly to <code>-cut_depth</code> and keep <code>F_plunge</code> separate from <code>F_xy</code>.</li><li><strong>Retract to <code>G0 Z{safe_z}</code></strong> before every rapid <code>G0 X... Y...</code> move.</li></ol>
+    <p>Here is a standalone Python snippet demonstrating safe multi-pass Z stepdown clamping and <code>G0 Z</code> retract emission for a list of millimeter polylines:</p>
+    <pre><code class="language-python">def z_passes(total_depth: float, stepdown: float) -&gt; list[float]:
+    if stepdown &lt;= 0 or total_depth &lt; 0:
+        raise ValueError("stepdown must be &gt; 0 and total_depth &gt;= 0")
+    if total_depth == 0:
+        return [0.0]
+    levels, cur = [], stepdown
+    while cur &lt; total_depth - 1e-6:
+        levels.append(round(-cur, 4))
+        cur += stepdown
+    levels.append(round(-total_depth, 4))
+    return levels
+
+def emit_traces(polylines, depth=0.2, stepdown=0.2, safe_z=3.0, f_xy=180.0, f_plunge=60.0):
+    lines = ["G21", "G90", f"G0 Z{safe_z:.3f}"]
+    for poly in polylines:
+        for z_target in z_passes(depth, stepdown):
+            x0, y0 = poly[0]
+            lines.append(f"G0 X{x0:.3f} Y{y0:.3f}")
+            lines.append(f"G1 Z{z_target:.3f} F{f_plunge:.1f}")
+            for x, y in poly[1:]:
+                lines.append(f"G1 X{x:.3f} Y{y:.3f} F{f_xy:.1f}")
+            lines.append(f"G0 Z{safe_z:.3f}")
+    lines.append("M2")
+    return "\n".join(lines)</code></pre>
+    <h2>Common pitfalls &amp; edge cases</h2>
+    <ul><li><strong>Centerline vs copper isolation</strong>: Milling directly along an SVG trace centerline cuts <code>tool_dia</code> wide across the line itself. Check trace spacing against your V-bit or endmill diameter before cutting live FR4 copper.</li><li><strong>Float drift on stepdowns</strong>: Dividing <code>1.6 mm</code> by <code>0.5 mm</code> in IEEE-754 floating point can yield <code>1.5000000000000002</code> and accidentally emit an extra shallow pass or miss <code>-1.600</code>. Always stop the loop at <code>total_depth - 1e-6</code> and append <code>-total_depth</code> explicitly.</li><li><strong>Single-feed plunges</strong>: Applying <code>F180</code> to <code>G1 Z-1.6</code> plunges straight down at XY lateral speed and snaps thin carbide drills. Always emit <code>F_plunge</code> on <code>G1 Z</code> lines and <code>F_xy</code> on <code>G1 X... Y...</code> lines.</li><li><strong>Cut-time estimates</strong>: Ignoring <code>G0</code> rapid jumps and <code>G1 Z</code> plunge time underestimates PCB drill jobs dramatically because hundreds of peck retracts dominate total spindle runtime.</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>You can preview boards instantly in the <strong>Free Browser Sandbox</strong>, which renders SVG traces, nested transforms, and Excellon <code>.drl</code> hits/slots onto an interactive CNC <code>+Y-up</code> canvas, applies starter machine presets (<code>3018-pro-grbl</code>, <code>shapeoko-4</code>, <code>nomad-3</code>, <code>fr4-cutout</code>), and exports <code>.nc</code> G-code locally with zero file uploads.</p>
+    <p>For offline scripting and CI repeatability, the <strong>Free Downloadable Bundle</strong> includes <code>pcb_gcode.py</code> (with <code>--svg</code>, <code>--drl</code>, <code>--presets</code>, <code>--preset</code>, <code>--depth</code>, <code>--stepdown</code>, <code>--feed</code>, <code>--plunge</code>, <code>--safe-z</code>, and <code>--report</code>), <code>presets.json</code>, sample board files, and the <code>test_pcb_gcode.py</code> unit test suite.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>PCB SVG &amp; Excellon to G-Code Previewer</strong><div style="font-size:13px;color:#94a3b8;">Free / Pay What You Want ($0+) — Downloadable bundle included</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://huuluan.gumroad.com/l/show-hn-circuitmill-web-based-tool-for-pcb-milli-1" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Get Bundle (.zip)</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">React SVG Sprite Icon Pack &amp; Compiler</div></a><a href="https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/best-board-games-for-kids-a-beginner-s-guide-by--292/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Kids Board Games by Age &amp; Complexity (2026)</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
