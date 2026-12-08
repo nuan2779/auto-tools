@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="48 crisp UI icons, accessible React &lt;Icon /&gt; component, and zero-dependency SVG sprite compiler CLI." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/use-svg-sprites-in-react-441/" />
+  <meta property="og:title" content="React SVG Sprite Icon Pack &amp; Compiler" />
+  <meta property="og:description" content="48 crisp UI icons, accessible React &lt;Icon /&gt; component, and zero-dependency SVG sprite compiler CLI." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/use-svg-sprites-in-react-441/" />
+  <title>React SVG Sprite Icon Pack &amp; Compiler — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "React SVG Sprite Icon Pack \u0026 Compiler", "description": "48 crisp UI icons, accessible React \u003cIcon /\u003e component, and zero-dependency SVG sprite compiler CLI.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/use-svg-sprites-in-react-441/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://buy.polar.sh/polar_cl_ZuKJJIENneDNaThRAxmWaO2LbsCbbzNI6tZk91EFd9U" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>React SVG Sprite Icon Pack &amp; Compiler</h1>
+    <p class="lead">48 crisp UI icons, accessible React &lt;Icon /&gt; component, and zero-dependency SVG sprite compiler CLI.</p>
+    <p>Importing icons as individual React components feels ergonomic until a medium-sized dashboard ships 40 KB to 120 KB of repeated vector paths inside JavaScript chunks and server-rendered HTML payloads. Switching to an external SVG sprite sheet keeps icon geometry out of your React bundle entirely, lets the browser cache one <code>sprite.svg</code> across routes, and still supports <code>currentColor</code> theming and TypeScript autocomplete.</p>
+    <h2>Why this problem wastes time</h2>
+    <p>When an app imports icons from a component library or converts every <code>.svg</code> file into JSX via a bundler transform, two subtle costs accumulate:</p>
+    <ol><li><strong>Duplicate DOM and hydration weight</strong>: Rendering a <code>trash</code> or <code>chevron-down</code> icon across 50 table rows repeats identical <code>&lt;path&gt;</code> nodes 50 times in SSR HTML and forces React to hydrate every SVG child node.</li><li><strong>Bundler plugin fragility</strong>: Tools like <code>svg-sprite-loader</code> rely on webpack internals that frequently break or require custom rules when migrating to Next.js App Router, Turbopack, or Vite SSR.</li></ol>
+    <p>With an external <code>&lt;symbol&gt;</code> sprite and <code>&lt;svg&gt;&lt;use href=&quot;/sprite.svg#icon-name&quot; /&gt;&lt;/svg&gt;</code>, the browser parses each path once and paints lightweight shadow instances anywhere in the DOM.</p>
+    <h2>Step-by-step workflow</h2>
+    <p>A dependable React sprite workflow separates <strong>compile time</strong> from <strong>runtime</strong>:</p>
+    <ol><li><strong>Store clean source SVGs</strong> in an <code>icons/</code> directory using kebab-case filenames (<code>arrow-right.svg</code>, <code>git-branch.svg</code>).</li><li><strong>Compile them into a single <code>sprite.svg</code></strong> where each file becomes a <code>&lt;symbol id=&quot;icon-name&quot; viewBox=&quot;...&quot;&gt;</code> element.</li><li><strong>Generate a strict <code>IconName</code> TypeScript union</strong> so typos fail <code>tsc</code> instead of silently rendering blank boxes.</li><li><strong>Render via a thin <code>&lt;Icon /&gt;</code> wrapper</strong> using <code>React.forwardRef</code> and proper <code>aria-hidden</code> / <code>aria-label</code> accessibility attributes.</li></ol>
+    <p>Here is a standalone zero-dependency Python snippet you can run right away to compile a folder of <code>.svg</code> files into a <code>&lt;symbol&gt;</code> sprite while hoisting root stroke attributes:</p>
+    <pre><code class="language-python">import xml.etree.ElementTree as ET
+from pathlib import Path
+
+HOIST = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin")
+
+def build_sprite(icons_dir: Path, out_file: Path) -&gt; None:
+    symbols = []
+    for path in sorted(icons_dir.glob("*.svg")):
+        root = ET.fromstring(path.read_text(encoding="utf-8"))
+        vb = root.attrib.get("viewBox", "0 0 24 24")
+        attrs = [f'id="icon-{path.stem}"', f'viewBox="{vb}"']
+        for key in HOIST:
+            if key in root.attrib:
+                attrs.append(f'{key}="{root.attrib[key]}"')
+        inner = "".join(ET.tostring(child, encoding="unicode") for child in root)
+        symbols.append(f"  &lt;symbol {' '.join(attrs)}&gt;{inner}&lt;/symbol&gt;")
+
+    sprite = '&lt;svg xmlns="http://www.w3.org/2000/svg" style="display:none"&gt;\n'
+    sprite += "\n".join(symbols) + "\n&lt;/svg&gt;\n"
+    out_file.write_text(sprite, encoding="utf-8")</code></pre>
+    <p>In React, pair that output with a clean wrapper component:</p>
+    <pre><code class="language-tsx">export function Icon({ name, size = 20, label }: { name: string; size?: number; label?: string }) {
+  return (
+    &lt;svg
+      width={size}
+      height={size}
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+    &gt;
+      &lt;use href={`/sprite.svg#icon-${name}`} /&gt;
+    &lt;/svg&gt;
+  );
+}</code></pre>
+    <h2>Common pitfalls &amp; edge cases</h2>
+    <p>Real-world SVG icons from Figma, Heroicons, or Lucide hide four classic failure modes when compiled naively:</p>
+    <ul><li><strong>Dropping root <code>&lt;svg&gt;</code> attributes turns outline icons black</strong>: Stroke-based icons almost always declare <code>fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;</code> on the outer <code>&lt;svg&gt;</code> element rather than on individual <code>&lt;path&gt;</code> tags. If you strip the outer <code>&lt;svg&gt;</code> attributes and move children into <code>&lt;symbol&gt;</code>, browsers fall back to default <code>fill=&quot;black&quot;</code> and ruin every icon. Always hoist presentation attributes onto <code>&lt;symbol&gt;</code>.</li><li><strong>Duplicate internal <code>id=&quot;clip0&quot;</code> collisions</strong>: Design tools emit generic IDs like <code>id=&quot;clip0&quot;</code> or <code>id=&quot;paint0_linear&quot;</code>. When two icons share <code>clip0</code> inside one sprite sheet, the second icon silently clips or paints using the first icon&#x27;s definition. Namespace internal IDs per symbol (<code>icon-search__clip0</code>) and rewrite every <code>url(#...)</code> and <code>href=&quot;#...&quot;</code> reference.</li><li><strong>Global <code>&lt;style&gt;</code> leakage and unsafe tags</strong>: Inline <code>&lt;style&gt;.cls-1{fill:#000}&lt;/style&gt;</code> blocks leak across every <code>&lt;symbol&gt;</code> in the sprite unless scoped, and raw third-party SVGs can carry <code>&lt;script&gt;</code>, <code>&lt;foreignObject&gt;</code>, or <code>onload</code> attributes. Always parse with a real XML/DOM parser and enforce an element allowlist.</li><li><strong>Caching stale <code>sprite.svg</code> across deploys</strong>: Putting <code>sprite.svg</code> in <code>public/</code> with a long <code>Cache-Control: immutable</code> header causes new icons to break until caches expire unless you emit a content-hashed filename such as <code>sprite.7ea7e9bb.svg</code> alongside a manifest.</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>You can test individual icons immediately in the <strong>Free Browser Sandbox</strong>, which previews 8 sample icons with live size, stroke, and color controls and compiles a single pasted <code>&lt;svg&gt;</code> into a sanitized <code>&lt;symbol&gt;</code> with automatic ID namespacing and attribute hoisting.</p>
+    <p>When you are ready to ship an entire repository, the <strong>Pro Offline Bundle</strong> adds all 48 modular 24x24 UI and developer SVG icons, a pre-compiled <code>sprite.svg</code>, a <code>React.forwardRef</code> <code>Icon.tsx</code> component with aspect-ratio handling and <code>icon-names.d.ts</code>, and the full zero-dependency <code>svg_sprite_cli.py</code> compiler with <code>--hash</code>, <code>--watch</code>, <code>--keep-colors</code>, <code>--strict</code>, and a <code>unittest</code> verification suite.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>React SVG Sprite Icon Pack &amp; Compiler</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_ZuKJJIENneDNaThRAxmWaO2LbsCbbzNI6tZk91EFd9U" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/best-board-games-for-kids-a-beginner-s-guide-by--292/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Kids Board Games by Age &amp; Complexity (2026)</div></a><a href="https://nuan2779.github.io/auto-tools/products/coding-snapsta-430-free-zero-dependency-html-css-447/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">template_pack &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Zero-Dep HTML/CSS UI Section &amp; Page Kit</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>

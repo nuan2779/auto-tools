@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>React SVG Sprite Icon Pack &amp; Compiler — Interactive Preview</title>
+  <meta name="description" content="Preview 8 sample React SVG sprite icons, customize size, stroke, and color live, and test single-SVG symbol compilation with ID namespacing and attribute hoisting." />
+  <meta property="og:title" content="React SVG Sprite Icon Pack &amp; Compiler" />
+  <meta property="og:description" content="Zero-bloat SVG sprites for React &amp; Next.js: 48 icons, typed &lt;Icon /&gt; component, and hardened Python sprite compiler CLI." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131b31;
+      --surface-2: #1a2440;
+      --border: #2a375e;
+      --text: #eef2ff;
+      --muted: #9aa7cc;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --err: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+    header { margin-bottom: 28px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.4rem); letter-spacing: -0.02em; }
+    .sub { color: var(--muted); max-width: 72ch; margin: 0; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 22px; }
+    @media (min-width: 900px) { .grid-2 { grid-template-columns: 1.15fr 0.85fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .ctrl { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+    .ctrl input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+    .ctrl input[type="color"] { background: transparent; border: none; width: 28px; height: 28px; cursor: pointer; }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 12px;
+    }
+    .icon-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .icon-tile:hover, .icon-tile.active {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .icon-tile span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .preview-svg { color: var(--accent); transition: width 0.12s, height 0.12s; }
+    .code-box {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 8px 0 14px;
+    }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button.btn {
+      background: var(--accent);
+      color: #061224;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.btn:hover { opacity: 0.92; }
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      background: #070b16;
+      color: #dbeafe;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      resize: vertical;
+    }
+    .field-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
+    .field-row input[type="text"] {
+      background: #070b16;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .status-msg { font-size: 13px; margin: 8px 0; min-height: 20px; }
+    .status-ok { color: var(--ok); }
+    .status-err { color: var(--err); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .sandbox-render {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      background: #070b16;
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/blog/use-svg-sprites-in-react-441/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://buy.polar.sh/polar_cl_ZuKJJIENneDNaThRAxmWaO2LbsCbbzNI6tZk91EFd9U" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <!-- Inline 8-icon sample sprite (subset of the 48-icon Pro pack) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="icon-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+    <symbol id="icon-git-branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+    <symbol id="icon-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="9 12 11.5 14.5 16 9.5"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.78 1 1.44 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.18.4-1.51 1z"/></symbol>
+  </svg>
+
+  <div class="wrap">
+    <header>
+      <span class="badge">Design Asset &amp; React Sprite Kit</span>
+      <h1>React SVG Sprite Icon Pack &amp; Compiler</h1>
+      <p class="sub">
+        Stop inflating your React/Next.js JS bundles with inline SVG components. Test 8 sample sprite icons live below, convert a raw SVG into a sanitized <code>&lt;symbol&gt;</code>, or grab the Pro bundle with all 48 icons, typed <code>Icon.tsx</code>, and the Python CLI compiler.
+      </p>
+    </header>
+
+    <div class="grid grid-2">
+      <section class="card" aria-labelledby="gallery-heading">
+        <div class="row-between">
+          <h2 id="gallery-heading">Live Sprite Gallery (8 of 48 Sample Icons)</h2>
+          <span style="font-size:12px;color:var(--muted)">Click any icon to inspect</span>
+        </div>
+
+        <div class="controls">
+          <label class="ctrl">
+            Size <strong id="sizeVal">28px</strong>
+            <input id="sizeRange" type="range" min="16" max="48" value="28" oninput="updateGalleryStyle()" />
+          </label>
+          <label class="ctrl">
+            Stroke <strong id="strokeVal">2</strong>
+            <input id="strokeRange" type="range" min="1" max="3" step="0.25" value="2" oninput="updateGalleryStyle()" />
+          </label>
+          <label class="ctrl">
+            Accent
+            <input id="colorPicker" type="color" value="#38bdf8" oninput="updateGalleryStyle()" />
+          </label>
+        </div>
+
+        <div class="gallery" id="iconGallery">
+          <button type="button" class="icon-tile active" onclick="selectIcon('git-branch')">
+            <svg class="preview-svg" width="28" height="28" style="stroke-width:2"><use href="#icon-git-branch" /></svg>
+            <span>git-branch</span>
+          </button>
+          <button type="button" class="icon-tile" onclick="selectIcon('arrow-right')">
+            <svg class="preview-svg" width="28" height="28" style="stroke-width:2"><use href="#icon-arrow-right" /></svg>
+            <span>arrow-right</span>
+          </button>
+          <button type="button" class="icon-tile" onclick="selectIcon('search')">
+            <svg class="preview-svg" width="28" height="28" style="stroke-width:2"><use href="#icon-search" /></svg>
+            <span>search</span>
+          </button>
+          <button type="button" class="icon-tile" onclick="selectIcon('copy')">
+            <svg class="preview-svg" width="28" height="28" style="stroke-width:2"><use href="#icon-copy" /></svg>
+            <span>copy</span>
+          </button>
+          <button type="button" class="icon-tile" onclick="selectIcon('terminal')">
+            <svg class="preview-svg" width="28" height="28" style="stroke-width:2"><use href="#icon-terminal" /></svg>
+            <span>terminal</span>
+          </button>
+          <button type="button" class="icon-tile" onclick="selectIcon('check-circle')">
+            <svg class="preview-svg" width="28" height="28" style="stroke-width:2"><use href="#icon-check-circle" /></svg>
+            <span>check-circle</span>
+          </button>
+          <button type="button" class="icon-tile" onclick="selectIcon('lock')">
+            <svg class="preview-svg" width="28" height="28" style="stroke-width:2"><use href="#icon-lock" /></svg>
+            <span>lock</span>
+          </button>
+          <button type="button" class="icon-tile" onclick="selectIcon('settings')">
+            <svg class="preview-svg" width="28" height="28" style="stroke-width:2"><use href="#icon-settings" /></svg>
+            <span>settings</span>
+          </button>
+        </div>
+      </section>
+
+      <aside class="card" aria-labelledby="inspector-heading">
+        <h2 id="inspector-heading">Snippet Inspector</h2>
+        <div class="row-between">
+          <span style="font-size:13px;color:var(--muted)">React Component Usage</span>
+          <button type="button" class="btn btn-ghost" onclick="copySnippet('reactSnippet', this)">Copy TSX</button>
+        </div>
+        <pre class="code-box" id="reactSnippet">&lt;Icon name="git-branch" size={28} /&gt;</pre>
+
+        <div class="row-between">
+          <span style="font-size:13px;color:var(--muted)">Raw Sprite &lt;use&gt; Markup</span>
+          <button type="button" class="btn btn-ghost" onclick="copySnippet('htmlSnippet', this)">Copy SVG</button>
+        </div>
+        <pre class="code-box" id="htmlSnippet">&lt;svg width="28" height="28" aria-hidden="true"&gt;
+  &lt;use href="/sprite.svg#icon-git-branch" /&gt;
+&lt;/svg&gt;</pre>
+      </aside>
+    </div>
+
+    <section class="card" style="margin-top:22px" aria-labelledby="sandbox-heading">
+      <div class="row-between">
+        <h2 id="sandbox-heading">Single-SVG &lt;symbol&gt; Compiler Sandbox (Client-Side)</h2>
+        <button type="button" class="btn btn-ghost" onclick="loadSampleSvg()">Load Example SVG</button>
+      </div>
+      <p style="font-size:13.5px;color:var(--muted);margin-top:0">
+        Tests root <code>&lt;svg&gt;</code> attribute hoisting (preserves <code>fill="none"</code>), per-symbol <code>id</code> namespacing (<code>clip0</code> -&gt; <code>icon-custom__clip0</code>), <code>viewBox</code> normalization, and XML XSS allowlisting.
+      </p>
+
+      <textarea id="svgInput" aria-label="Raw SVG Input">&lt;svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"&gt;
+  &lt;defs&gt;&lt;clipPath id="clip0"&gt;&lt;rect width="24" height="24" rx="4"/&gt;&lt;/clipPath&gt;&lt;/defs&gt;
+  &lt;g clip-path="url(#clip0)"&gt;
+    &lt;path d="M4 17l6-6-6-6"/&gt;
+    &lt;line x1="12" y1="19" x2="20" y2="19" stroke="#111827"/&gt;
+  &lt;/g&gt;
+&lt;/svg&gt;</textarea>
+
+      <div class="field-row">
+        <label class="ctrl">Symbol Name <input id="symbolName" type="text" value="custom-terminal" /></label>
+        <label class="ctrl"><input id="keepColors" type="checkbox" /> Keep original hex/rgb colors</label>
+        <button type="button" class="btn" onclick="compileSandboxSvg()">Compile &lt;symbol&gt;</button>
+        <button type="button" class="btn btn-ghost" onclick="copySnippet('compiledOutput', this)">Copy Symbol</button>
+      </div>
+
+      <div id="sandboxStatus" class="status-msg status-ok">Ready: sample SVG compiled cleanly.</div>
+
+      <div class="grid grid-2" style="align-items:start">
+        <pre class="code-box" id="compiledOutput" style="margin:0">&lt;symbol id="icon-custom-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"&gt;
+  &lt;defs&gt;&lt;clipPath id="icon-custom-terminal__clip0"&gt;&lt;rect width="24" height="24" rx="4"/&gt;&lt;/clipPath&gt;&lt;/defs&gt;&lt;g clip-path="url(#icon-custom-terminal__clip0)"&gt;&lt;path d="M4 17l6-6-6-6"/&gt;&lt;line x1="12" y1="19" x2="20" y2="19" stroke="currentColor"/&gt;&lt;/g&gt;
+&lt;/symbol&gt;</pre>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="sandbox-render" id="sandboxRender" aria-label="Compiled icon preview">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 17l6-6-6-6"/><line x1="12" y1="19" x2="20" y2="19"/>
+            </svg>
+          </div>
+          <div style="font-size:13px;color:var(--muted)">
+            Live preview rendered via <code>&lt;use&gt;</code> referencing the compiled <code>&lt;symbol&gt;</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:22px" aria-labelledby="compare-heading">
+      <h2 id="compare-heading">Free Browser Sandbox vs Pro Bundle ($7.00)</h2>
+      <table>
+        <thead>
+          <tr><th>Capability</th><th>Free Web Preview</th><th>Pro Downloadable Bundle ($7.00)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Vector SVG Icon Pack</td><td>8 preview icons</td><td>All 48 modular 24x24 <code>icons/*.svg</code> + <code>dist/sprite.svg</code></td></tr>
+          <tr><td>React + TypeScript Integration</td><td>Copy-paste snippet</td><td>Production <code>Icon.tsx</code> (<code>forwardRef</code>, a11y, aspect ratio) + <code>icon-names.d.ts</code></td></tr>
+          <tr><td>Sprite Compiler</td><td>1 SVG at a time in browser</td><td>Batch Python CLI (<code>svg_sprite_cli.py</code>) + <code>--hash</code> manifest + <code>--watch</code></td></tr>
+          <tr><td>Automated QA</td><td>Manual preview</td><td>9-case <code>unittest</code> suite (<code>test_svg_sprite_cli.py</code>)</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    let currentIcon = 'git-branch';
+
+    function updateGalleryStyle() {
+      const size = document.getElementById('sizeRange').value;
+      const stroke = document.getElementById('strokeRange').value;
+      const color = document.getElementById('colorPicker').value;
+      document.getElementById('sizeVal').textContent = size + 'px';
+      document.getElementById('strokeVal').textContent = stroke;
+      document.querySelectorAll('.preview-svg').forEach((el) => {
+        el.setAttribute('width', size);
+        el.setAttribute('height', size);
+        el.style.strokeWidth = stroke;
+        el.style.color = color;
+      });
+      renderSnippets();
+    }
+
+    function selectIcon(name) {
+      currentIcon = name;
+      document.querySelectorAll('.icon-tile').forEach((btn) => {
+        const label = btn.querySelector('span')?.textContent?.trim();
+        btn.classList.toggle('active', label === name);
+      });
+      renderSnippets();
+    }
+
+    function renderSnippets() {
+      const size = document.getElementById('sizeRange').value;
+      document.getElementById('reactSnippet').textContent =
+        '<Icon name="' + currentIcon + '" size={' + size + '} />';
+      document.getElementById('htmlSnippet').textContent =
+        '<svg width="' + size + '" height="' + size + '" aria-hidden="true">\n  <use href="/sprite.svg#icon-' + currentIcon + '" />\n</svg>';
+    }
+
+    function copySnippet(elementId, btn) {
+      const text = document.getElementById(elementId).textContent;
+      const orig = btn.textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+        }).catch(() => fallbackCopy(text, btn, orig));
+      } else {
+        fallbackCopy(text, btn, orig);
+      }
+    }
+
+    function fallbackCopy(text, btn, orig) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); btn.textContent = 'Copied'; } catch (_) { btn.textContent = 'Copy Failed'; }
+      document.body.removeChild(ta);
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    }
+
+    function loadSampleSvg() {
+      document.getElementById('svgInput').value =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n' +
+        '  <defs><clipPath id="clip0"><rect width="24" height="24" rx="4"/></clipPath></defs>\n' +
+        '  <g clip-path="url(#clip0)">\n' +
+        '    <path d="M4 17l6-6-6-6"/>\n' +
+        '    <line x1="12" y1="19" x2="20" y2="19" stroke="#111827"/>\n' +
+        '  </g>\n' +
+        '</svg>';
+      document.getElementById('symbolName').value = 'custom-terminal';
+      compileSandboxSvg();
+    }
+
+    function parseLengthToPx(raw) {
+      if (!raw) return null;
+      const s = String(raw).trim().toLowerCase();
+      if (s.endsWith('%')) return null;
+      const m = s.match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*(px|rem|em|pt)?$/);
+      if (!m) return null;
+      const val = parseFloat(m[1]);
+      if (!(val > 0)) return null;
+      const unit = m[2] || 'px';
+      if (unit === 'rem' || unit === 'em') return val * 16;
+      if (unit === 'pt') return val * (96 / 72);
+      return val;
+    }
+
+    function normalizeViewBox(svgEl) {
+      const rawVb = svgEl.getAttribute('viewBox') || svgEl.getAttribute('viewbox');
+      if (rawVb) {
+        const parts = rawVb.trim().split(/[\s,]+/).filter(Boolean);
+        if (parts.length !== 4) throw new Error('Invalid viewBox (expected 4 numbers).');
+        const nums = parts.map(Number);
+        if (nums.some((n) => !Number.isFinite(n))) throw new Error('viewBox contains non-numeric values.');
+        if (nums[2] <= 0 || nums[3] <= 0) throw new Error('viewBox width and height must be positive.');
+        return nums.join(' ');
+      }
+      const w = parseLengthToPx(svgEl.getAttribute('width'));
+      const h = parseLengthToPx(svgEl.getAttribute('height'));
+      if (w && h) return '0 0 ' + w + ' ' + h;
+      return '0 0 24 24';
+    }
+
+    function rewriteColor(val, keepColors) {
+      if (keepColors) return val;
+      const low = String(val).trim().toLowerCase();
+      if (['none', 'transparent', 'currentcolor', 'inherit', 'initial', 'unset'].includes(low) || low.startsWith('url(')) {
+        return val;
+      }
+      return 'currentColor';
+    }
+
+    function compileRawSvgString(rawSvg, rawName, keepColors) {
+      const trimmed = String(rawSvg || '').trim();
+      if (!trimmed) throw new Error('SVG input is empty.');
+      if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(trimmed)) {
+        throw new Error('DOCTYPE and ENTITY declarations are blocked.');
+      }
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(trimmed, 'image/svg+xml');
+      if (doc.querySelector('parsererror')) {
+        throw new Error('Malformed SVG XML — check closing tags and attributes.');
+      }
+      const root = doc.documentElement;
+      if (!root || root.localName.toLowerCase() !== 'svg') {
+        throw new Error('Root element must be <svg>.');
+      }
+
+      const drawableSelector = 'path, circle, rect, line, polyline, polygon, ellipse, use';
+      if (!root.querySelector(drawableSelector)) {
+        throw new Error('SVG contains no drawable geometry.');
+      }
+
+      const slug = (String(rawName || 'custom').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'custom');
+      const symbolId = 'icon-' + slug;
+      const viewBox = normalizeViewBox(root);
+
+      const allowed = new Set([
+        'g', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse',
+        'defs', 'lineargradient', 'radialgradient', 'stop', 'clippath', 'mask', 'use', 'title', 'desc', 'style'
+      ]);
+      const idMap = new Map();
+      root.querySelectorAll('[id]').forEach((el) => {
+        if (allowed.has(el.localName.toLowerCase())) {
+          const orig = el.getAttribute('id');
+          if (orig) idMap.set(orig, symbolId + '__' + orig);
+        }
+      });
+
+      const rewriteUrlRefs = (val) => val.replace(/url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/gi, (_, __, ref) => {
+        return 'url(#' + (idMap.get(ref) || ref) + ')';
+      });
+
+      const escAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const hoisted = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill-rule', 'clip-rule'];
+      const symAttrs = ['id="' + escAttr(symbolId) + '"', 'viewBox="' + escAttr(viewBox) + '"'];
+      hoisted.forEach((attr) => {
+        if (root.hasAttribute(attr)) {
+          let v = root.getAttribute(attr);
+          if (attr === 'fill' || attr === 'stroke') v = rewriteColor(v, keepColors);
+          else v = rewriteUrlRefs(v);
+          symAttrs.push(attr + '="' + escAttr(v) + '"');
+        }
+      });
+
+      function scopeStyleCss(cssText) {
+        if (!cssText || /(?:@import|expression\s*\(|javascript:|behavior\s*:)/i.test(cssText)) return '';
+        const rules = [];
+        const ruleRe = /([^{}]+)\{([^{}]*)\}/g;
+        let m;
+        while ((m = ruleRe.exec(cssText)) !== null) {
+          const sels = m[1].split(',').map((s) => s.trim()).filter((s) => s && !s.startsWith('@')).map((s) => '#' + symbolId + ' ' + s);
+          if (!sels.length) continue;
+          const decls = m[2].split(';').map((d) => {
+            const idx = d.indexOf(':');
+            if (idx === -1) return '';
+            const prop = d.slice(0, idx).trim().toLowerCase();
+            let val = d.slice(idx + 1).trim();
+            if (!prop || !val) return '';
+            val = rewriteUrlRefs(val);
+            if (prop === 'fill' || prop === 'stroke') val = rewriteColor(val, keepColors);
+            return prop + ':' + val;
+          }).filter(Boolean).join(';');
+          if (decls) rules.push(sels.join(', ') + ' {' + decls + '}');
+        }
+        return rules.join(' ');
+      }
+
+      function serializeNode(node) {
+        if (node.nodeType !== 1) return '';
+        const local = node.localName.toLowerCase();
+        if (!allowed.has(local)) return '';
+        if (local === 'style') {
+          const scoped = scopeStyleCss(node.textContent || '');
+          return scoped ? '<style>' + scoped.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</style>' : '';
+        }
+        const tag = local === 'lineargradient' ? 'linearGradient'
+          : local === 'radialgradient' ? 'radialGradient'
+          : local === 'clippath' ? 'clipPath' : local;
+        const attrs = [];
+        for (const attr of Array.from(node.attributes)) {
+          const name = attr.name;
+          const low = name.toLowerCase();
+          if (low.startsWith('on')) continue;
+          let val = attr.value;
+          if (low === 'href' || low === 'xlink:href') {
+            if (/^\s*(?:javascript:|vbscript:|data\s*:\s*text\/html)/i.test(val)) continue;
+            if (local === 'use' && !val.trim().startsWith('#')) continue;
+            if (val.trim().startsWith('#')) {
+              const ref = val.trim().slice(1);
+              val = '#' + (idMap.get(ref) || ref);
+            }
+            attrs.push('href="' + escAttr(val) + '"');
+            continue;
+          }
+          if (low === 'id') {
+            val = idMap.get(val) || (symbolId + '__' + val);
+          } else {
+            val = rewriteUrlRefs(val);
+            if (low === 'fill' || low === 'stroke') val = rewriteColor(val, keepColors);
+          }
+          attrs.push(name + '="' + escAttr(val) + '"');
+        }
+        const children = Array.from(node.children).map(serializeNode).filter(Boolean).join('');
+        const attrPart = attrs.length ? ' ' + attrs.join(' ') : '';
+        if (children) return '<' + tag + attrPart + '>' + children + '</' + tag + '>';
+        return '<' + tag + attrPart + '/>';
+      }
+
+      const body = Array.from(root.children).map(serializeNode).filter(Boolean).join('');
+      if (!body) throw new Error('No safe drawable SVG elements remained after sanitization.');
+      return {
+        symbolId,
+        viewBox,
+        symbolXml: '<symbol ' + symAttrs.join(' ') + '>\n  ' + body + '\n</symbol>'
+      };
+    }
+
+    function compileSandboxSvg() {
+      const raw = document.getElementById('svgInput').value;
+      const name = document.getElementById('symbolName').value;
+      const keepColors = document.getElementById('keepColors').checked;
+      const statusEl = document.getElementById('sandboxStatus');
+      const outEl = document.getElementById('compiledOutput');
+      const renderEl = document.getElementById('sandboxRender');
+      try {
+        const res = compileRawSvgString(raw, name, keepColors);
+        outEl.textContent = res.symbolXml;
+        statusEl.className = 'status-msg status-ok';
+        statusEl.textContent = 'Compiled #' + res.symbolId + ' (viewBox="' + res.viewBox + '") cleanly.';
+
+        let hiddenSprite = document.getElementById('sandboxSpriteSheet');
+        if (!hiddenSprite) {
+          hiddenSprite = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          hiddenSprite.setAttribute('id', 'sandboxSpriteSheet');
+          hiddenSprite.style.display = 'none';
+          document.body.appendChild(hiddenSprite);
+        }
+        hiddenSprite.innerHTML = res.symbolXml;
+        renderEl.innerHTML = '';
+        const previewSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        previewSvg.setAttribute('width', '32');
+        previewSvg.setAttribute('height', '32');
+        previewSvg.setAttribute('viewBox', res.viewBox);
+        const useEl = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        useEl.setAttribute('href', '#' + res.symbolId);
+        previewSvg.appendChild(useEl);
+        renderEl.appendChild(previewSvg);
+      } catch (err) {
+        statusEl.className = 'status-msg status-err';
+        statusEl.textContent = 'Error: ' + err.message;
+      }
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>React SVG Sprite Icon Pack &amp; Compiler</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_ZuKJJIENneDNaThRAxmWaO2LbsCbbzNI6tZk91EFd9U" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/best-board-games-for-kids-a-beginner-s-guide-by--292/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">dataset_report &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Kids Board Games by Age &amp; Complexity (2026)</div></a><a href="https://nuan2779.github.io/auto-tools/products/coding-snapsta-430-free-zero-dependency-html-css-447/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">template_pack &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Zero-Dep HTML/CSS UI Section &amp; Page Kit</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
