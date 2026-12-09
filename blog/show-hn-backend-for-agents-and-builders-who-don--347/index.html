@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="10 detached single-file HTML5 micro-apps with unified sbkit/v1 JSON state, sandbox fallback, and SHA-256 CSP Python CLI." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/show-hn-backend-for-agents-and-builders-who-don--347/" />
+  <meta property="og:title" content="Local-First HTML App &amp; Agent State Template Pack" />
+  <meta property="og:description" content="10 detached single-file HTML5 micro-apps with unified sbkit/v1 JSON state, sandbox fallback, and SHA-256 CSP Python CLI." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/show-hn-backend-for-agents-and-builders-who-don--347/" />
+  <title>Local-First HTML App &amp; Agent State Template Pack — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Local-First HTML App \u0026 Agent State Template Pack", "description": "10 detached single-file HTML5 micro-apps with unified sbkit/v1 JSON state, sandbox fallback, and SHA-256 CSP Python CLI.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/show-hn-backend-for-agents-and-builders-who-don--347/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/products/show-hn-backend-for-agents-and-builders-who-don--347/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://buy.polar.sh/polar_cl_tRAksVlvWYUsKeWQLbFuxkKxA7bZxlHLS2lXX1ODS4S" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>Local-First HTML App &amp; Agent State Template Pack</h1>
+    <p class="lead">10 detached single-file HTML5 micro-apps with unified sbkit/v1 JSON state, sandbox fallback, and SHA-256 CSP Python CLI.</p>
+    <p>Solo builders and AI coding agents often need an operational UI right away—a sprint checkpoint board, a feature-flag matrix, or a JSON diff scratchpad—without provisioning Postgres, auth middleware, or a cloud backend. Putting the whole tool inside a single self-contained HTML file works remarkably well until three real-world browser bugs break it in production.</p>
+    <h2>Why detached single-file HTML apps break in practice</h2>
+    <p>Ad-hoc single-file HTML tools generated on the fly look clean at first glance, yet they routinely fail across four real browser and deployment boundaries:</p>
+    <ol><li><strong>Unnamespaced <code>localStorage</code> collisions</strong>: Hosting three single-file tools on the same <code>github.io</code> origin or opening them via <code>file://</code> causes generic keys like <code>tasks</code> or <code>state</code> to overwrite each other silently.</li><li><strong>Sandboxed <code>SecurityError</code> crashes</strong>: Embedding a micro-app inside <code>&lt;iframe sandbox=&quot;allow-scripts&quot;&gt;</code> (without <code>allow-same-origin</code>) or strict privacy modes causes <code>window.localStorage.getItem()</code> to throw a synchronous <code>DOMException</code>, halting script execution before the UI renders.</li><li><strong>Broken Content Security Policy (<code>CSP</code>) headers</strong>: Adding a generic <code>script-src &#x27;self&#x27;</code> meta tag blocks every inline <code>&lt;script&gt;</code> and <code>&lt;style&gt;</code> in a single-file app, while inline <code>onclick=&quot;...&quot;</code> handlers require <code>&#x27;unsafe-hashes&#x27;</code> or <code>&#x27;unsafe-inline&#x27;</code>.</li><li><strong><code>&lt;/script&gt;</code> breakout and prototype pollution</strong>: Injecting user-supplied titles or importing untrusted JSON directly into <code>&lt;script&gt;</code> tags or <code>innerHTML</code> breaks tag balance on literal <code>&lt;/script&gt;</code> strings and exposes <code>__proto__</code> or <code>constructor</code> merge bugs.</li></ol>
+    <h2>Step-by-step workflow</h2>
+    <p>A production-safe detached HTML architecture enforces four invariants across every template:</p>
+    <ol><li><strong>Standardize a schema-versioned state envelope (<code>sbkit/v1</code>)</strong>: Key storage strictly by <code>sbkit:&lt;app_id&gt;:&lt;namespace&gt;:v1</code>, wrap reads/writes in <code>try/catch</code> with an automatic in-memory fallback, and strip <code>__proto__</code>, <code>constructor</code>, and <code>prototype</code> before hydrating state.</li><li>**Eliminate inline <code>on*</code> handlers**: Attach all behavior via <code>addEventListener</code> and build DOM nodes with <code>textContent</code> and <code>document.createElement</code> so strict hash-based CSP works without <code>&#x27;unsafe-inline&#x27;</code>.</li><li><strong>Escape <code>&lt;script&gt;</code> payloads and compute exact SHA-256 CSP hashes</strong>: When customizing titles or seed JSON from a CLI, replace <code>&lt;</code>, <code>&gt;</code>, and <code>&amp;</code> with Unicode escapes (<code>\u003c</code>, <code>\u003e</code>, <code>\u0026</code>), then hash every inline <code>&lt;style&gt;</code> and executable <code>&lt;script&gt;</code> block with SHA-256.</li></ol>
+    <p>Here is a standalone stdlib Python snippet that computes exact SHA-256 CSP hashes and escapes JSON safely for <code>&lt;script type=&quot;application/json&quot;&gt;</code> embedding:</p>
+    <pre><code class="language-python">import base64
+import hashlib
+import json
+
+def safe_json_for_html(payload: dict) -&gt; str:
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    return (
+        raw.replace("&amp;", "\\u0026")
+        .replace("&lt;", "\\u003c")
+        .replace("&gt;", "\\u003e")
+    )
+
+def sha256_csp_token(block_text: str) -&gt; str:
+    digest = hashlib.sha256(block_text.encode("utf-8")).digest()
+    return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"</code></pre>
+    <h2>Common pitfalls and edge cases</h2>
+    <p>When validating detached templates across Windows and Linux pipelines, watch for three subtle traps:</p>
+    <ul><li><strong>Hashing JSON data blocks unnecessarily</strong>: <code>&lt;script id=&quot;sbkit-config&quot; type=&quot;application/json&quot;&gt;</code> is a passive data block, not executable JavaScript; CSP <code>script-src</code> hashes apply to executable inline <code>&lt;script&gt;</code> blocks, while <code>&lt;style&gt;</code> hashes cover inline CSS.</li><li><strong>Escaping single quotes inside double-quoted CSP <code>&lt;meta&gt;</code> tags</strong>: Converting <code>&#x27;</code> inside <code>&#x27;sha256-...&#x27;</code> into HTML entities inside <code>content=&quot;...&quot;</code> makes automated CSP verifiers miss exact tokens; keep single quotes intact inside double-quoted attributes and escape <code>&quot;</code>, <code>&amp;</code>, <code>&lt;</code>, and <code>&gt;</code> instead.</li><li><strong>UTF-8 crashes on Windows</strong>: Always pass <code>encoding=&quot;utf-8&quot;</code> explicitly when reading or writing HTML templates so em-dashes and non-ASCII labels never fail under <code>cp1252</code>.</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>Our <strong>Free Live Browser Preview</strong> lets you inspect 3 starter templates (<code>01-local-kanban-board</code>, <code>02-agent-task-checkpoint</code>, and <code>03-offline-habit-ledger</code>) across Desktop and 375px Mobile viewports, switch between 4 CSS token presets, inspect the <code>sbkit/v1</code> JSON state envelope, and copy either the CSS tokens or the <code>01-local-kanban-board</code> starter HTML.</p>
+    <p>When you want the full offline toolkit, the <strong>$7.00 Pro Template Pack (.zip)</strong> includes all <strong>10 standalone HTML5/CSS3/JS templates</strong> (adding Weighted Decision Matrix, Incident Runbook Checklist, Local Feature-Flag Matrix, JSON Contract Scratchpad, Eval Rubric Scorecard, Sprint Timebox Ledger, and Portable State Inspector &amp; Merger), <code>presets.json</code>, the stdlib Python <code>detach_kit.py</code> CLI (<code>list</code>, <code>build</code>, <code>--csp</code> SHA-256 hashing, <code>HTMLParser</code>-based <code>validate</code>, and <code>manifest</code>), and the <code>test_detach_kit.py</code> unit test suite.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-backend-for-agents-and-builders-who-don--347/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Local-First HTML App &amp; Agent State Template Pack</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_tRAksVlvWYUsKeWQLbFuxkKxA7bZxlHLS2lXX1ODS4S" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Zero-Guess Pipe Puzzle Generator &amp; Solver Kit</div></a><a href="https://nuan2779.github.io/auto-tools/products/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">PCB SVG &amp; Excellon to G-Code Previewer</div></a><a href="https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">React SVG Sprite Icon Pack &amp; Compiler</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
