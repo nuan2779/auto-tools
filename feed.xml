@@ -5,6 +5,12 @@
     <link>https://nuan2779.github.io/auto-tools/</link>
     <description>Automated web utilities, script kits, design assets, and guides.</description>
     <item>
+      <title>Zero-Guess Pipe Puzzle Generator &amp; Solver Kit</title>
+      <link>https://nuan2779.github.io/auto-tools/products/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/</link>
+      <guid>https://nuan2779.github.io/auto-tools/products/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/</guid>
+      <description>Deterministic Python CLI &amp; library to generate, solve, and export zero-guess pipe puzzles with step hints and SVG sheets.</description>
+    </item>
+    <item>
       <title>PCB SVG &amp; Excellon to G-Code Previewer</title>
       <link>https://nuan2779.github.io/auto-tools/products/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/</link>
       <guid>https://nuan2779.github.io/auto-tools/products/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/</guid>
