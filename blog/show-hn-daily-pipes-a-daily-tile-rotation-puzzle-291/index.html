@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Deterministic Python CLI &amp; library to generate, solve, and export zero-guess pipe puzzles with step hints and SVG sheets." />
+  <link rel="canonical" href="https://nuan2779.github.io/auto-tools/blog/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/" />
+  <meta property="og:title" content="Zero-Guess Pipe Puzzle Generator &amp; Solver Kit" />
+  <meta property="og:description" content="Deterministic Python CLI &amp; library to generate, solve, and export zero-guess pipe puzzles with step hints and SVG sheets." />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:url" content="https://nuan2779.github.io/auto-tools/blog/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/" />
+  <title>Zero-Guess Pipe Puzzle Generator &amp; Solver Kit — Practical Guide &amp; Tool</title>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Zero-Guess Pipe Puzzle Generator \u0026 Solver Kit", "description": "Deterministic Python CLI \u0026 library to generate, solve, and export zero-guess pipe puzzles with step hints and SVG sheets.", "mainEntityOfPage": {"@type": "WebPage", "@id": "https://nuan2779.github.io/auto-tools/blog/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/"}}</script>
+  <style>
+    body { margin:0; background:#0b1120; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; line-height:1.7; }
+    .wrap { max-width:780px; margin:0 auto; padding:36px 20px 60px; }
+    h1 { font-size:30px; color:#f8fafc; line-height:1.25; margin-bottom:10px; }
+    h2 { font-size:20px; color:#38bdf8; margin-top:28px; }
+    .lead { color:#94a3b8; font-size:17px; margin-bottom:24px; }
+    code { background:#1e293b; color:#e2e8f0; padding:2px 6px; border-radius:5px; font-size:0.9em; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+    pre { background:#020617; border:1px solid #334155; border-radius:10px; padding:14px 16px; overflow-x:auto; margin:16px 0; }
+    pre code { background:transparent; padding:0; font-size:13.5px; line-height:1.55; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin:28px 0; padding:18px; background:#111827; border:1px solid #334155; border-radius:12px; }
+    .btn { padding:10px 18px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; border:1px solid #475569; }
+    .btn-buy { background:#10b981; color:#052e16; border-color:#10b981; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/products/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Open Live Tool</a></div><a href="https://buy.polar.sh/polar_cl_gaUUhp62XzljEhKOOIq18Fs7Yl8TBFyrSw7ED2j5km1" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <article class="wrap">
+    <h1>Zero-Guess Pipe Puzzle Generator &amp; Solver Kit</h1>
+    <p class="lead">Deterministic Python CLI &amp; library to generate, solve, and export zero-guess pipe puzzles with step hints and SVG sheets.</p>
+    <p>Generating a pipe-rotation puzzle (Netwalk or Daily Pipes) looks deceptively simple at first: build a random spanning tree on an N×N grid, compute each cell&#x27;s bitmask, and scramble the tiles. Yet anyone who ships daily puzzles with that naive pipeline quickly discovers an irritating player complaint: <strong>&quot;I reached a 2×2 corner pocket where two different rotations are equally valid—I had to guess.&quot;</strong></p>
+    <h2>Why this problem wastes time</h2>
+    <p>In production puzzle pipelines, unverified spanning trees break player trust in three predictable ways:</p>
+    <ol><li><strong>Ambiguous subgraphs</strong>: A random spanning tree frequently contains symmetric local patterns—most notoriously two adjacent corners paired with caps—that admit two or more valid spanning-tree solutions from the exact same tile shapes.</li><li><strong>Guess-dependent deduction</strong>: Even when a puzzle has a mathematically unique global solution, finding it may require deep trial-and-error search rather than local logical deduction. Daily puzzle players expect deterministic deduction rules, not blind guessing.</li><li><strong>Broken wrap-around (<code>--wrap</code>) edge keys</strong>: On toroidal grids, a <code>2×2</code> or <code>3×N</code> neighborhood wraps East-to-West and North-to-South. Keying undirected edges by <code>(cell_a, cell_b)</code> instead of canonical <code>(row, col, direction)</code> collapses distinct parallel edges on small grids and corrupts cycle detection.</li></ol>
+    <h2>Step-by-step workflow</h2>
+    <p>A clean zero-guess generator pairs <strong>distinct bitmask domains</strong> with <strong>pure local constraint propagation</strong> (and refuses any board that leaves unresolved cells):</p>
+    <ol><li>Encode ports as a 4-bit mask (<code>N=1, E=2, S=4, W=8</code>) and deduplicate rotationally symmetric shapes (<code>straight</code> has only <code>{5, 10}</code>, <code>cross</code> has <code>{15}</code>).</li><li>Apply boundary wall exclusions (for non-wrapping grids), neighbor port consensus propagation, Union-Find cycle prevention, and closed-component isolation checks.</li><li>Add a polynomial-time 1-ply orientation refutation pass: test each remaining candidate mask of an unresolved tile with local propagation and prune any orientation that triggers a contradiction.</li><li>If any tile still has multiple candidate masks after propagation, perform a local edge-swap repair in the stalled region and re-verify until <code>unique_zero_guess</code> is true.</li></ol>
+    <p>Here is a standalone stdlib Python snippet demonstrating distinct bitmask domain filtering with boundary wall exclusion:</p>
+    <pre><code class="language-python">N, E, S, W = 1, 2, 4, 8
+DISTINCT_MASKS = {
+    "cap": (N, E, S, W),
+    "straight": (N | S, E | W),
+    "corner": (N | E, E | S, S | W, W | N),
+    "tee": (N | E | S, E | S | W, S | W | N, W | N | E),
+    "cross": (N | E | S | W,),
+}
+
+def filter_boundary_domains(shapes: list[list[str]], wrap: bool = False) -&gt; list[list[set[int]]]:
+    rows, cols = len(shapes), len(shapes[0])
+    domains = [[set(DISTINCT_MASKS[sh]) for sh in row] for row in shapes]
+    if wrap:
+        return domains
+    for r in range(rows):
+        for c in range(cols):
+            blocked = (N if r == 0 else 0) | (S if r == rows - 1 else 0)
+            blocked |= (W if c == 0 else 0) | (E if c == cols - 1 else 0)
+            domains[r][c] = {m for m in domains[r][c] if (m &amp; blocked) == 0}
+    return domains</code></pre>
+    <h2>Common pitfalls &amp; edge cases</h2>
+    <ul><li><strong>180-degree straight tile false ambiguity</strong>: Tracking rotation angles <code>0..3</code> instead of distinct masks <code>{5, 10}</code> causes uniqueness checkers to report 2 solutions for every straight tile (<code>0°</code> and <code>180°</code>). Always model candidate domains as distinct bitmask sets.</li><li><strong>Two caps pointing at each other</strong>: On any grid with more than 2 cells, connecting two degree-1 <code>cap</code> tiles seals a 2-cell isolated component. Explicitly prune cap-to-cap orientations inside your isolation rule so the solver catches these immediately—especially on toroidal (<code>--wrap</code>) boards that have zero boundary walls.</li><li><strong>Hint button drift on modified boards</strong>: Never run the hint tracer starting from a player&#x27;s possibly-wrong rotations. Compute the ordered deduction trace from the invariant tile shapes, then highlight the first step whose cell does not yet match its deduced mask.</li><li><strong>Hostile external JSON</strong>: Always reject boolean masks (<code>True</code>/<code>False</code> are subclasses of <code>int</code> in Python!), ragged grid rows, <code>0</code> empty masks, and mismatched <code>solution_masks</code> fields.</li></ul>
+    <h2>Automating it in seconds</h2>
+    <p>You can test the <strong>Free Browser Sandbox</strong> right on the product page—it gives you two pre-verified 5×5 Daily Pipes presets with click-to-rotate tiles, live center-node power flow, full-grid cycle detection, and a rule-tagged <strong>Hint (Next Forced Move)</strong> tracer.</p>
+    <p>When you need automated daily packs for your own game or puzzle newsletter, the <strong>Pro Offline CLI Kit (.zip)</strong> includes <code>pipes_kit.py</code> (deterministic <code>3×3</code> to <code>12×12</code> flat and <code>--wrap</code> puzzle generator, 5-rule 3-tier <code>--explain</code> solver, difficulty grading, external JSON <code>verify</code> validator, and 30-day <code>batch</code> JSON + printable puzzle/solution SVG exporter), a 7-day <code>sample_puzzles.json</code> pack, and the <code>test_pipes_kit.py</code> unittest suite.</p>
+    <div class="cta"><a class="btn" href="https://nuan2779.github.io/auto-tools/products/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/">Open Interactive Tool / Demo</a></div>
+    
+  </article>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Zero-Guess Pipe Puzzle Generator &amp; Solver Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_gaUUhp62XzljEhKOOIq18Fs7Yl8TBFyrSw7ED2j5km1" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">PCB SVG &amp; Excellon to G-Code Previewer</div></a><a href="https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">React SVG Sprite Icon Pack &amp; Compiler</div></a><a href="https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>

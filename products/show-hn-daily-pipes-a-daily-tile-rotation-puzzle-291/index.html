@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-Guess Pipe Puzzle Generator &amp; Solver Kit — Interactive 5x5 Sandbox</title>
+  <meta name="description" content="Play 5x5 zero-guess tile-rotation pipe puzzles in your browser with live loop detection and deduction rule hints, or get the Pro Python CLI kit for 12x12 toroidal packs and SVG sheets." />
+  <meta property="og:title" content="Zero-Guess Pipe Puzzle Generator &amp; Solver Kit" />
+  <meta property="og:description" content="Interactive 5x5 zero-guess Pipes sandbox with step-by-step constraint-propagation hints, plus offline Python CLI for 30-day SVG &amp; JSON puzzle packs." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --powered: #22d3ee;
+      --warn: #f43f5e;
+      --ok: #10b981;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 18px 56px; }
+    .hero { margin-bottom: 24px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    h1 { font-size: clamp(1.6rem, 3vw, 2.25rem); margin: 10px 0 8px; line-height: 1.2; }
+    .sub { color: var(--muted); max-width: 740px; margin: 0; }
+    .grid-layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 430px) 1fr;
+      gap: 22px;
+      align-items: start;
+      margin-top: 22px;
+    }
+    @media (max-width: 840px) { .grid-layout { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    button, select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: #090d16;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      user-select: none;
+    }
+    .tile-btn {
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      border-radius: 8px;
+      background: #131c2e;
+      border: 1px solid #263449;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .tile-btn:hover { border-color: var(--accent); transform: scale(1.02); }
+    .tile-btn.hinted { border: 2px solid var(--gold); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25); }
+    .tile-btn.looped { border: 2px solid var(--warn); background: rgba(244, 63, 94, 0.12); }
+    .status-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .status-box.ok { border-color: var(--ok); color: #a7f3d0; }
+    .status-box.warn { border-color: var(--warn); color: #fecdd3; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .metric strong { display: block; font-size: 1.2rem; color: var(--accent); }
+    .metric span { font-size: 12px; color: var(--muted); }
+    .trace-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .trace-table th, .trace-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .trace-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    @media (max-width: 720px) { .compare { grid-template-columns: 1fr; } }
+    .compare ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+    code { background: #0f172a; padding: 2px 6px; border-radius: 5px; font-size: 12px; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+<!-- autoagent-top-cta:start --><div id="autoagent-top-cta" style="background:#0f172a;border-bottom:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;font-size:13px;padding:10px 18px;"><div style="max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-weight:700;">&larr; All Tools</a> <span style="color:#cbd5e1;">Free Browser Sandbox &middot; Pro ZIP + Offline CLI ($7.00)</span> <a href="https://nuan2779.github.io/auto-tools/blog/show-hn-daily-pipes-a-daily-tile-rotation-puzzle-291/" style="color:#e2e8f0;background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:999px;text-decoration:none;font-weight:600;">Read Guide</a></div><a href="https://buy.polar.sh/polar_cl_gaUUhp62XzljEhKOOIq18Fs7Yl8TBFyrSw7ED2j5km1" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:6px 14px;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar ($7.00)</a></div></div><!-- autoagent-top-cta:end -->
+
+  <div class="wrap">
+    <header class="hero">
+      <span class="badge">Zero-Guess Constraint Propagation Sandbox</span>
+      <h1>Zero-Guess Pipe Puzzle Generator &amp; Solver Kit</h1>
+      <p class="sub">
+        Click any tile to rotate 90° clockwise and connect every endpoint to the center amber node without forming closed loops or border leaks. Every puzzle is verified solvable with zero guessing.
+      </p>
+    </header>
+
+    <div class="grid-layout">
+      <section class="panel" aria-label="Interactive 5x5 Pipes Puzzle">
+        <div class="toolbar">
+          <select id="presetSelect" aria-label="Select puzzle preset" onchange="loadSelectedPreset()">
+            <option value="classic">Preset 1: Classic 5x5 (Medium)</option>
+            <option value="tight">Preset 2: Tight Corner 5x5 (Medium)</option>
+          </select>
+          <button type="button" class="primary" onclick="showNextHint()">Hint (Next Forced Move)</button>
+          <button type="button" onclick="verifyCurrentBoard()">Verify Solution</button>
+          <button type="button" onclick="resetBoard()">Reset</button>
+        </div>
+
+        <div id="board" class="board">
+          <!-- Static pre-rendered 5x5 SVG tiles for non-JS parity (Preset 1 initial state) -->
+          <button type="button" class="tile-btn" aria-label="Tile 0,0 (corner)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 0,1 (tee)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="2" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 0,2 (straight)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="2" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 0,3 (tee)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="2" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 0,4 (cap)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="6" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 1,0 (straight)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 1,1 (tee)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="2" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 1,2 (corner)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 1,3 (tee)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 1,4 (cap)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="6" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 2,0 (straight)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#22d3ee"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 2,1 (straight)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#22d3ee"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 2,2 (straight)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="8" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 2,3 (corner)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="46" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#22d3ee"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 2,4 (corner)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 3,0 (straight)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 3,1 (cap)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="2" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="6" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 3,2 (tee)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="2" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 3,3 (corner)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="2" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="46" y2="24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#22d3ee"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 3,4 (cap)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="6" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 4,0 (cap)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="6" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 4,1 (cap)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="2" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="6" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 4,2 (corner)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="2" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 4,3 (corner)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="46" y2="24" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="24" y1="24" x2="24" y2="46" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#94a3b8"/></svg></button>
+          <button type="button" class="tile-btn" aria-label="Tile 4,4 (cap)"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><line x1="24" y1="24" x2="24" y2="2" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="24" r="6" fill="#94a3b8"/></svg></button>
+        </div>
+
+        <div id="statusBox" class="status-box" role="status">
+          Click tiles to rotate. Center node (2,2) powers connected branches; closed loops highlight in red.
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="metrics">
+          <div class="metric"><strong id="connectedCount">5 / 25</strong><span>Powered Tiles</span></div>
+          <div class="metric"><strong id="moveCount">0</strong><span>Rotations</span></div>
+          <div class="metric"><strong id="loopCount">0</strong><span>Detected Loops</span></div>
+        </div>
+
+        <h2 style="margin: 0 0 6px; font-size: 1.05rem;">Zero-Guess Deduction Trace (Sample Rules)</h2>
+        <p style="margin: 0 0 8px; color: var(--muted); font-size: 13px;">
+          Clicking <strong>Hint (Next Forced Move)</strong> inspects the invariant tile shapes using the solver's ordered deduction steps and highlights the first forced tile not yet rotated into place.
+        </p>
+
+        <table class="trace-table">
+          <thead>
+            <tr><th>Step</th><th>Cell</th><th>Shape</th><th>Rule</th><th>Why Forced</th></tr>
+          </thead>
+          <tbody id="hintLogBody">
+            <tr><td>#1</td><td>(0, 0)</td><td>corner</td><td><code>boundary_wall</code></td><td>Top &amp; left walls block N/W ports</td></tr>
+            <tr><td>#2</td><td>(0, 1)</td><td>tee</td><td><code>boundary_wall</code></td><td>Top wall blocks N port</td></tr>
+            <tr><td>#8</td><td>(0, 4)</td><td>cap</td><td><code>isolation_prevention</code></td><td>Pointing S into neighbor cap would isolate 2 cells</td></tr>
+            <tr><td>#12</td><td>(1, 1)</td><td>tee</td><td><code>edge_propagation</code></td><td>Matched neighbor ports lock remaining orientation</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="compare">
+      <div class="panel">
+        <h3 style="margin-top: 0;">Free Browser Sandbox (This Page)</h3>
+        <ul>
+          <li>2 verified 5x5 flat zero-guess Daily Pipes presets</li>
+          <li>Live center-node power flow + full-grid cycle detector</li>
+          <li>Next-Forced-Move step hints with deduction rule names</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3 style="margin-top: 0;">Pro Offline CLI Kit ($7.00 .zip on Polar.sh)</h3>
+        <ul>
+          <li><code>pipes_kit.py</code>: deterministic generator for <code>3x3</code> to <code>12x12</code> flat &amp; toroidal (<code>--wrap</code>) grids</li>
+          <li>5-rule (3-tier) constraint-propagation solver (<code>--explain</code>) + difficulty grading (easy/medium/hard)</li>
+          <li><code>batch</code> exporter: 30-day JSON packs + printable puzzle &amp; solution SVG sheets</li>
+          <li>Strict external <code>verify</code> validator + <code>sample_puzzles.json</code> + <code>test_pipes_kit.py</code></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const PRESETS = {
+      classic: {
+        width: 5,
+        height: 5,
+        source: [2, 2],
+        shapes: [
+          ["corner", "tee", "straight", "tee", "cap"],
+          ["straight", "tee", "corner", "tee", "cap"],
+          ["straight", "straight", "straight", "corner", "corner"],
+          ["straight", "cap", "tee", "corner", "cap"],
+          ["cap", "cap", "corner", "corner", "cap"]
+        ],
+        initial_masks: [
+          [12, 7, 5, 11, 2],
+          [10, 13, 6, 14, 4],
+          [10, 10, 10, 12, 6],
+          [10, 8, 14, 3, 4],
+          [2, 1, 3, 6, 1]
+        ],
+        solution_masks: [
+          [6, 14, 10, 14, 8],
+          [5, 7, 12, 7, 8],
+          [5, 5, 5, 3, 12],
+          [5, 1, 7, 12, 1],
+          [1, 2, 9, 3, 8]
+        ],
+        steps: [
+          { step: 1, row: 0, col: 0, shape: "corner", deduced_mask: 6, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 2, row: 0, col: 1, shape: "tee", deduced_mask: 14, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 3, row: 0, col: 2, shape: "straight", deduced_mask: 10, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 4, row: 0, col: 3, shape: "tee", deduced_mask: 14, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 5, row: 1, col: 0, shape: "straight", deduced_mask: 5, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 6, row: 2, col: 0, shape: "straight", deduced_mask: 5, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 7, row: 3, col: 0, shape: "straight", deduced_mask: 5, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 8, row: 0, col: 4, shape: "cap", deduced_mask: 8, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 9, row: 4, col: 0, shape: "cap", deduced_mask: 1, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 10, row: 4, col: 1, shape: "cap", deduced_mask: 2, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 11, row: 4, col: 4, shape: "cap", deduced_mask: 8, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 12, row: 1, col: 1, shape: "tee", deduced_mask: 7, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 13, row: 2, col: 1, shape: "straight", deduced_mask: 5, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 14, row: 1, col: 2, shape: "corner", deduced_mask: 12, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 15, row: 1, col: 3, shape: "tee", deduced_mask: 7, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 16, row: 2, col: 2, shape: "straight", deduced_mask: 5, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 17, row: 2, col: 3, shape: "corner", deduced_mask: 3, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 18, row: 3, col: 1, shape: "cap", deduced_mask: 1, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 19, row: 4, col: 2, shape: "corner", deduced_mask: 9, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 20, row: 4, col: 3, shape: "corner", deduced_mask: 3, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 21, row: 1, col: 4, shape: "cap", deduced_mask: 8, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 22, row: 2, col: 4, shape: "corner", deduced_mask: 12, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 23, row: 3, col: 2, shape: "tee", deduced_mask: 7, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 24, row: 3, col: 3, shape: "corner", deduced_mask: 12, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 25, row: 3, col: 4, shape: "cap", deduced_mask: 1, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" }
+        ]
+      },
+      tight: {
+        width: 5,
+        height: 5,
+        source: [2, 2],
+        shapes: [
+          ["corner", "straight", "tee", "cap", "cap"],
+          ["straight", "cap", "tee", "tee", "corner"],
+          ["straight", "tee", "corner", "tee", "corner"],
+          ["straight", "tee", "corner", "straight", "cap"],
+          ["cap", "cap", "cap", "corner", "cap"]
+        ],
+        initial_masks: [
+          [3, 5, 13, 1, 8],
+          [10, 8, 14, 13, 6],
+          [10, 13, 3, 13, 3],
+          [10, 13, 9, 10, 8],
+          [8, 4, 4, 9, 2]
+        ],
+        solution_masks: [
+          [6, 10, 14, 8, 4],
+          [5, 4, 7, 14, 9],
+          [5, 7, 9, 7, 12],
+          [5, 7, 12, 5, 1],
+          [1, 1, 1, 3, 8]
+        ],
+        steps: [
+          { step: 1, row: 0, col: 0, shape: "corner", deduced_mask: 6, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 2, row: 0, col: 1, shape: "straight", deduced_mask: 10, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 3, row: 0, col: 2, shape: "tee", deduced_mask: 14, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 4, row: 1, col: 0, shape: "straight", deduced_mask: 5, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 5, row: 2, col: 0, shape: "straight", deduced_mask: 5, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 6, row: 3, col: 0, shape: "straight", deduced_mask: 5, rule: "boundary_wall", reason: "Grid edge/corner blocks outward ports" },
+          { step: 7, row: 0, col: 4, shape: "cap", deduced_mask: 4, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 8, row: 4, col: 0, shape: "cap", deduced_mask: 1, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 9, row: 4, col: 1, shape: "cap", deduced_mask: 1, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 10, row: 4, col: 4, shape: "cap", deduced_mask: 8, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 11, row: 0, col: 3, shape: "cap", deduced_mask: 8, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 12, row: 2, col: 1, shape: "tee", deduced_mask: 7, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 13, row: 3, col: 1, shape: "tee", deduced_mask: 7, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 14, row: 3, col: 3, shape: "straight", deduced_mask: 5, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 15, row: 3, col: 4, shape: "cap", deduced_mask: 1, rule: "isolation_prevention", reason: "Alternative rotations isolate a closed sub-component" },
+          { step: 16, row: 1, col: 1, shape: "cap", deduced_mask: 4, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 17, row: 1, col: 3, shape: "tee", deduced_mask: 14, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 18, row: 1, col: 4, shape: "corner", deduced_mask: 9, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 19, row: 2, col: 2, shape: "corner", deduced_mask: 9, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 20, row: 3, col: 2, shape: "corner", deduced_mask: 12, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 21, row: 4, col: 3, shape: "corner", deduced_mask: 3, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 22, row: 1, col: 2, shape: "tee", deduced_mask: 7, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 23, row: 2, col: 3, shape: "tee", deduced_mask: 7, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 24, row: 2, col: 4, shape: "corner", deduced_mask: 12, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" },
+          { step: 25, row: 4, col: 2, shape: "cap", deduced_mask: 1, rule: "edge_propagation", reason: "Neighbor port states uniquely fix tile rotation" }
+        ]
+      }
+    };
+
+    const DIRS = [
+      { dr: -1, dc: 0, bit: 1, opp: 4 },
+      { dr: 0, dc: 1, bit: 2, opp: 8 },
+      { dr: 1, dc: 0, bit: 4, opp: 1 },
+      { dr: 0, dc: -1, bit: 8, opp: 2 }
+    ];
+
+    let currentPresetKey = "classic";
+    let grid = [];
+    let moves = 0;
+    let hintedCell = null;
+
+    function cloneGrid(masks) {
+      return masks.map((row) => row.slice());
+    }
+
+    function rotateMaskCW(m) {
+      return ((m << 1) & 15) | ((m >> 3) & 1);
+    }
+
+    function analyzeBoard(masks, preset) {
+      const H = preset.height;
+      const W = preset.width;
+      const [sr, sc] = preset.source;
+      const powered = Array.from({ length: H }, () => Array(W).fill(false));
+      const queue = [[sr, sc]];
+      powered[sr][sc] = true;
+      while (queue.length > 0) {
+        const [r, c] = queue.shift();
+        for (const d of DIRS) {
+          if ((masks[r][c] & d.bit) === 0) continue;
+          const nr = r + d.dr;
+          const nc = c + d.dc;
+          if (nr < 0 || nr >= H || nc < 0 || nc >= W) continue;
+          if ((masks[nr][nc] & d.opp) === 0) continue;
+          if (!powered[nr][nc]) {
+            powered[nr][nc] = true;
+            queue.push([nr, nc]);
+          }
+        }
+      }
+
+      // Full-grid cycle detection across all connected components using Union-Find
+      const parent = Array.from({ length: H * W }, (_, i) => i);
+      const find = (x) => {
+        while (parent[x] !== x) {
+          parent[x] = parent[parent[x]];
+          x = parent[x];
+        }
+        return x;
+      };
+      const loopedCells = new Set();
+      let loopCount = 0;
+      let borderLeaks = 0;
+      let mismatches = 0;
+
+      for (let r = 0; r < H; r++) {
+        for (let c = 0; c < W; c++) {
+          for (let di = 0; di < DIRS.length; di++) {
+            const d = DIRS[di];
+            const hasHere = (masks[r][c] & d.bit) !== 0;
+            const nr = r + d.dr;
+            const nc = c + d.dc;
+            if (nr < 0 || nr >= H || nc < 0 || nc >= W) {
+              if (hasHere) borderLeaks++;
+              continue;
+            }
+            const hasThere = (masks[nr][nc] & d.opp) !== 0;
+            if (hasHere && !hasThere) mismatches++;
+            if ((di === 1 || di === 2) && hasHere && hasThere) {
+              const u = r * W + c;
+              const v = nr * W + nc;
+              const ru = find(u);
+              const rv = find(v);
+              if (ru === rv) {
+                loopCount++;
+                loopedCells.add(`${r},${c}`);
+                loopedCells.add(`${nr},${nc}`);
+              } else {
+                parent[ru] = rv;
+              }
+            }
+          }
+        }
+      }
+
+      let poweredCount = 0;
+      for (let r = 0; r < H; r++) {
+        for (let c = 0; c < W; c++) {
+          if (powered[r][c]) poweredCount++;
+        }
+      }
+
+      const solved = poweredCount === H * W && loopCount === 0 && borderLeaks === 0 && mismatches === 0;
+      return { powered, poweredCount, loopCount, loopedCells, borderLeaks, mismatches, solved };
+    }
+
+    function tileSvg(mask, isPowered, isSource, isCap) {
+      const color = isPowered ? "#22d3ee" : "#94a3b8";
+      const lines = [];
+      for (const d of DIRS) {
+        if (mask & d.bit) {
+          const ex = 24 + d.dc * 22;
+          const ey = 24 + d.dr * 22;
+          lines.push(`<line x1="24" y1="24" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width="6" stroke-linecap="round"/>`);
+        }
+      }
+      if (isSource) {
+        lines.push(`<circle cx="24" cy="24" r="8" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>`);
+      } else if (isCap) {
+        lines.push(`<circle cx="24" cy="24" r="6" fill="${color}"/>`);
+      } else {
+        lines.push(`<circle cx="24" cy="24" r="3.5" fill="${color}"/>`);
+      }
+      return `<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">${lines.join("")}</svg>`;
+    }
+
+    function renderBoard(statusOverride) {
+      const preset = PRESETS[currentPresetKey];
+      const info = analyzeBoard(grid, preset);
+      const boardEl = document.getElementById("board");
+      if (!boardEl) return;
+      boardEl.innerHTML = "";
+
+      for (let r = 0; r < preset.height; r++) {
+        for (let c = 0; c < preset.width; c++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tile-btn";
+          if (hintedCell && hintedCell.row === r && hintedCell.col === c) {
+            btn.classList.add("hinted");
+          }
+          if (info.loopedCells.has(`${r},${c}`)) {
+            btn.classList.add("looped");
+          }
+          const isSrc = r === preset.source[0] && c === preset.source[1];
+          const isCap = preset.shapes[r][c] === "cap";
+          btn.setAttribute("aria-label", `Tile ${r},${c} (${preset.shapes[r][c]})`);
+          btn.innerHTML = tileSvg(grid[r][c], info.powered[r][c], isSrc, isCap);
+          btn.addEventListener("click", () => {
+            grid[r][c] = rotateMaskCW(grid[r][c]);
+            moves++;
+            hintedCell = null;
+            renderBoard();
+          });
+          boardEl.appendChild(btn);
+        }
+      }
+
+      document.getElementById("connectedCount").textContent = `${info.poweredCount} / ${preset.width * preset.height}`;
+      document.getElementById("moveCount").textContent = String(moves);
+      document.getElementById("loopCount").textContent = String(info.loopCount);
+
+      const statusBox = document.getElementById("statusBox");
+      if (statusOverride) {
+        statusBox.className = `status-box ${statusOverride.kind || ""}`;
+        statusBox.textContent = statusOverride.text;
+      } else if (info.solved) {
+        statusBox.className = "status-box ok";
+        statusBox.textContent = `Solved in ${moves} rotations with 0 loops and all ${preset.width * preset.height} tiles connected!`;
+      } else if (info.loopCount > 0) {
+        statusBox.className = "status-box warn";
+        statusBox.textContent = `Closed loop detected (${info.loopCount}). Break the cycle so the network remains a valid spanning tree.`;
+      } else {
+        statusBox.className = "status-box";
+        statusBox.textContent = `Connected ${info.poweredCount}/${preset.width * preset.height} tiles. ${info.borderLeaks} border leaks remaining.`;
+      }
+    }
+
+    function showNextHint() {
+      const preset = PRESETS[currentPresetKey];
+      const info = analyzeBoard(grid, preset);
+      const nextStep = preset.steps.find((s) => grid[s.row][s.col] !== s.deduced_mask);
+      if (!nextStep) {
+        hintedCell = null;
+        renderBoard({
+          kind: "ok",
+          text: "All 25 tiles match the unique zero-guess solution!"
+        });
+        return;
+      }
+      hintedCell = { row: nextStep.row, col: nextStep.col };
+      const extraWarning = info.loopCount > 0 ? " (Note: clear the red loop elsewhere too.)" : "";
+      const logBody = document.getElementById("hintLogBody");
+      if (logBody) {
+        const tr = document.createElement("tr");
+        const cells = [
+          `#${nextStep.step}`,
+          `(${nextStep.row}, ${nextStep.col})`,
+          nextStep.shape,
+          nextStep.rule,
+          nextStep.reason
+        ];
+        for (let i = 0; i < cells.length; i++) {
+          const td = document.createElement("td");
+          if (i === 3) {
+            const code = document.createElement("code");
+            code.textContent = cells[i];
+            td.appendChild(code);
+          } else {
+            td.textContent = cells[i];
+          }
+          tr.appendChild(td);
+        }
+        logBody.prepend(tr);
+      }
+      renderBoard({
+        kind: "",
+        text: `Hint Step #${nextStep.step}: Rotate (${nextStep.row}, ${nextStep.col}) [${nextStep.shape}] via ${nextStep.rule} — ${nextStep.reason}.${extraWarning}`
+      });
+    }
+
+    function verifyCurrentBoard() {
+      const preset = PRESETS[currentPresetKey];
+      const info = analyzeBoard(grid, preset);
+      if (info.solved) {
+        renderBoard({ kind: "ok", text: "Verified! Connected spanning tree with zero loops and zero leaks." });
+      } else {
+        renderBoard({
+          kind: "warn",
+          text: `Not solved yet: ${info.poweredCount}/${preset.width * preset.height} powered, ${info.loopCount} loops, ${info.borderLeaks} border leaks, ${info.mismatches} open mismatched ports.`
+        });
+      }
+    }
+
+    function loadSelectedPreset() {
+      const sel = document.getElementById("presetSelect");
+      currentPresetKey = sel && PRESETS[sel.value] ? sel.value : "classic";
+      resetBoard();
+    }
+
+    function resetBoard() {
+      const preset = PRESETS[currentPresetKey];
+      grid = cloneGrid(preset.initial_masks);
+      moves = 0;
+      hintedCell = null;
+      const logBody = document.getElementById("hintLogBody");
+      if (logBody) {
+        logBody.innerHTML = "";
+        const sampleRows = preset.steps.slice(0, 4);
+        for (const s of sampleRows) {
+          const tr = document.createElement("tr");
+          const vals = [`#${s.step}`, `(${s.row}, ${s.col})`, s.shape, s.rule, s.reason];
+          for (let i = 0; i < vals.length; i++) {
+            const td = document.createElement("td");
+            if (i === 3) {
+              const code = document.createElement("code");
+              code.textContent = vals[i];
+              td.appendChild(code);
+            } else {
+              td.textContent = vals[i];
+            }
+            tr.appendChild(td);
+          }
+          logBody.appendChild(tr);
+        }
+      }
+      renderBoard();
+    }
+
+    if (typeof document !== "undefined") {
+      resetBoard();
+    }
+  </script>
+
+<!-- autoagent-pay-banner:start --><div id="autoagent-pay-banner" style="margin:28px auto;max-width:860px;padding:16px 20px;border-radius:12px;background:#0f172a;color:#f8fafc;border:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-family:system-ui,sans-serif;"><div><strong>Zero-Guess Pipe Puzzle Generator &amp; Solver Kit</strong><div style="font-size:13px;color:#94a3b8;">Full Bundle / Pro ($7.00) — Offline CLI, source & assets (.zip) · Instant checkout via Polar</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="https://buy.polar.sh/polar_cl_gaUUhp62XzljEhKOOIq18Fs7Yl8TBFyrSw7ED2j5km1" target="_blank" rel="noopener noreferrer" style="background:#10b981;color:#052e16;padding:10px 18px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap;">Buy on Polar</a></div></div><!-- autoagent-pay-banner:end -->
+
+<!-- autoagent-related:start --><section id="autoagent-related" style="margin:24px auto 36px;max-width:860px;padding:18px 20px;border-radius:12px;background:#0f172a;border:1px solid #334155;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;"><strong style="font-size:15px;">More Free Developer Tools &amp; Pro Kits</strong><a href="https://nuan2779.github.io/auto-tools/" style="color:#7dd3fc;text-decoration:none;font-size:13px;font-weight:700;">Browse All Tools &rarr;</a></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"><a href="https://nuan2779.github.io/auto-tools/products/show-hn-circuitmill-web-based-tool-for-pcb-milli-1/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">micro_tool &middot; Free ($0+)</div><div style="font-size:14px;font-weight:700;line-height:1.35;">PCB SVG &amp; Excellon to G-Code Previewer</div></a><a href="https://nuan2779.github.io/auto-tools/products/use-svg-sprites-in-react-441/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">design_asset &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">React SVG Sprite Icon Pack &amp; Compiler</div></a><a href="https://nuan2779.github.io/auto-tools/products/cron-systemd-ci-job-preflight-transpiler-450/" style="display:block;padding:12px 14px;border-radius:10px;background:#111827;border:1px solid #334155;color:#f8fafc;text-decoration:none;"><div style="font-size:11px;color:#7dd3fc;font-weight:700;margin-bottom:4px;">script_kit &middot; Pro $7.00</div><div style="font-size:14px;font-weight:700;line-height:1.35;">Cron, Systemd &amp; CI Job Preflight + Transpiler Kit</div></a></div></section><!-- autoagent-related:end -->
+</body>
+</html>
